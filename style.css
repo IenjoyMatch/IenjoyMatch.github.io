@@ -341,6 +341,23 @@ html[data-material="off"] header.nav::before{-webkit-backdrop-filter:none;backdr
   .footer-mail-label{margin-top:clamp(6px,1.1svh,8px)}
 }
 
+/* Local brand marks keep the tool lists recognizable without third-party requests. */
+.tool-icons{display:flex;flex-wrap:nowrap;align-items:flex-start;gap:clamp(5px,.65vw,10px);list-style:none;margin:0;padding:0}
+.tool-icons li{display:flex;flex:0 0 auto;flex-direction:column;align-items:center;gap:5px;min-width:0}
+.tool-mark{display:grid;place-items:center;width:clamp(26px,2.5vw,34px);height:clamp(26px,2.5vw,34px);flex:none}
+.tool-mark img{display:block;width:100%;height:100%;object-fit:contain}
+.tool-mark--capcut{padding:5px;border-radius:7px;background:#171817}
+.tool-mark--capcut img{filter:invert(1)}
+.tool-mark--deepseek img{border-radius:22%}
+.tool-name{color:var(--muted);font-size:10px;font-weight:600;line-height:1.2;white-space:nowrap}
+@media(min-width:701px){.facts{grid-template-columns:minmax(0,1fr) minmax(218px,1fr) minmax(0,1fr)}}
+@media(max-width:700px){
+  .facts .fact-education{grid-column:1;grid-row:1}
+  .facts .fact-interests{grid-column:2;grid-row:1}
+  .facts .fact-tools{grid-column:1/-1;grid-row:2}
+  .tool-mark{width:32px;height:32px}
+}
+
 /* Avoid scaling the live backdrop surface on touch devices while it blurs. */
 @media(pointer:coarse){.portrait-glass{animation-name:portrait-glass-soft-breathe}}
 @keyframes portrait-glass-soft-breathe{0%,100%{opacity:.72}45%{opacity:1}}
