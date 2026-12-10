@@ -300,7 +300,7 @@ html[data-material="off"] header.nav::before{-webkit-backdrop-filter:none;backdr
 .footer-social .footer-link{--footer-roll-step:22ms}
 .footer-social .social-xiaohongshu{--footer-roll-step:55ms}
 .footer-social .social-bilibili{--footer-roll-step:36.6667ms}
-.footer-mail{--footer-roll-step:6.875ms}
+.footer-mail{--footer-roll-step:4.4ms}
 /* On wide screens the side columns share the avatar's grid row. */
 @media(min-width:761px){
   footer.site-footer,html[data-theme="dark"] footer.site-footer{gap:6px;padding-bottom:clamp(6px,.5vw,10px)}
