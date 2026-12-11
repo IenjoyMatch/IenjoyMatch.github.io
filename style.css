@@ -380,3 +380,31 @@ html[data-theme="dark"] .page-scrollbar.is-over-gold .page-scrollbar-thumb{backg
 html[data-theme="dark"] .page-scrollbar.is-over-gold:hover .page-scrollbar-thumb,html[data-theme="dark"] .page-scrollbar.is-over-gold:focus-visible .page-scrollbar-thumb,html[data-theme="dark"] .page-scrollbar.is-over-gold.is-dragging .page-scrollbar-thumb{background:rgba(32,37,33,.9)}
 html.is-dragging-page-scrollbar,html.is-dragging-page-scrollbar *{cursor:grabbing!important;user-select:none!important}
 @media(prefers-reduced-motion:reduce){.page-scrollbar-thumb{transition:none}}
+
+/* A scroll-led portrait with two opposing title lines. */
+.hero-scroll{--hero-nav-height:82px}
+.hero{position:relative;isolation:isolate;height:calc(100svh - var(--hero-nav-height));min-height:0}
+.hero-backdrop{position:absolute;z-index:0;top:0;bottom:0;left:50%;width:100vw;transform:translateX(-50%);background:#f2f3f1;pointer-events:none}
+.hero .hero-words{position:absolute;z-index:1;inset:0 auto 0 50%;width:100vw;margin:0;overflow:hidden;transform:translateX(-50%);pointer-events:none;font-size:initial;line-height:normal;letter-spacing:normal}
+.hero-intro__line{position:absolute;left:50%;display:block;width:max-content;white-space:nowrap;line-height:.92;transform:translateX(-50%)}
+.hero-intro__line--name{top:37%;color:#d4a800;font-family:Georgia,'Times New Roman',serif;font-size:clamp(82px,11vw,190px);font-style:italic;font-weight:700;letter-spacing:-.055em}
+.hero-intro__line--ideas{top:51%;color:#20251e;font-size:clamp(80px,10vw,170px);font-weight:850;letter-spacing:-.065em}
+.hero-portrait{position:absolute;z-index:2;left:50%;top:50%;width:min(30.5vw,500px);transform:translate(-50%,-50%)}
+.hero-intro{display:none}
+.has-hero-intro .hero-scroll{height:calc(100svh - var(--hero-nav-height) + 140svh)}
+.has-hero-intro .hero{position:sticky;top:var(--hero-nav-height)}
+.has-hero-intro .hero-words{opacity:var(--hero-word-opacity,0)}
+.has-hero-intro .hero-portrait{opacity:var(--hero-portrait-opacity,0)}
+.hero-intro-active .hero-portrait .portrait-inner{animation:none}
+.has-hero-intro .hero-intro{display:block;position:absolute;z-index:3;top:0;bottom:0;left:50%;width:100vw;overflow:hidden;transform:translateX(-50%);pointer-events:none}
+.hero-intro__clip{position:absolute;width:0;height:0}
+.hero-intro__frame{position:absolute;inset:0;overflow:hidden;background:#fff;clip-path:url(#hero-intro-clip)}
+.hero-intro__frame picture{position:absolute;left:50%;top:50%;display:block;width:min(100vw,calc(100svh - var(--hero-nav-height)));aspect-ratio:1;transform-origin:center}
+.hero-intro__frame img{display:block;width:100%;height:100%;object-fit:contain}
+@media(max-width:700px){
+  .hero-scroll{--hero-nav-height:70px}
+  .hero-portrait{width:min(65vw,31svh,280px);height:min(65vw,31svh,280px);--portrait-inset:clamp(16px,3svh,25px)}
+  .hero-intro__line--name{top:23%;font-size:clamp(38px,11vw,64px)}
+  .hero-intro__line--ideas{top:70%;font-size:clamp(28px,8.6vw,48px)}
+}
+@media(prefers-reduced-motion:reduce){.hero-intro{display:none!important}}
