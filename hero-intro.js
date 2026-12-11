@@ -1,22 +1,20 @@
-// The frame follows actual page scroll. Without motion or JavaScript, the
-// complete portrait and both titles remain visible as an ordinary hero.
+// The SVG frame follows page scroll while the titles run on their own clock.
 (() => {
   const root = document.documentElement;
   const scrollArea = document.querySelector('.hero-scroll');
-  const hero = scrollArea?.querySelector('.hero');
-  const intro = hero?.querySelector('.hero-intro');
-  const target = hero?.querySelector('.portrait-inner');
-  const frame = intro?.querySelector('.hero-intro__frame');
-  const picture = frame?.querySelector('picture');
-  const clip = intro?.querySelector('#hero-intro-clip path');
-  const name = hero?.querySelector('.hero-intro__line--name');
-  const ideas = hero?.querySelector('.hero-intro__line--ideas');
-  if (!scrollArea || !hero || !intro || !target || !frame || !picture || !clip || !name || !ideas || !window.matchMedia) return;
+  const hero = document.querySelector('.hero-scroll .hero');
+  const target = document.querySelector('.hero-portrait .portrait-inner');
+  const avatar = document.querySelector('.hero-portrait img');
+  const picture = document.querySelector('.hero-intro image');
+  const clip = document.querySelector('#hero-intro-clip path');
+  if (!scrollArea || !hero || !target || !avatar || !picture || !clip) return;
 
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
-  const compactScreen = matchMedia('(max-width: 700px)');
+  const viewport = window.visualViewport;
   let active = false;
   let request = 0;
+  let geometry;
+  let lastProgress = -1;
   const clamp = value => Math.max(0, Math.min(1, value));
   const smooth = (start, end, value) => {
     const x = clamp((value - start) / (end - start));
@@ -67,67 +65,90 @@
     return path + ' Z';
   }
 
+  function syncImage() {
+    // Reuse the browser's selected picture source, including its PNG fallback.
+    const source = avatar.currentSrc || avatar.src;
+    picture.setAttribute('href', source);
+    picture.setAttributeNS('http://www.w3.org/1999/xlink', 'xlink:href', source);
+  }
+
+  function measure() {
+    // Mobile toolbars can cover part of the layout viewport. Center the whole
+    // composition in the visible space below the site navigation.
+    const viewportHeight = viewport && viewport.scale === 1
+      ? Math.min(window.innerHeight, viewport.height)
+      : window.innerHeight;
+    scrollArea.style.setProperty('--hero-viewport-height', `${viewportHeight}px`);
+
+    const { width, height } = hero.getBoundingClientRect();
+    const diameter = target.getBoundingClientRect().width;
+    geometry = {
+      width,
+      height,
+      diameter,
+      viewportHeight,
+      distance: Math.max(1, (scrollArea.offsetHeight - hero.offsetHeight) * 0.86)
+    };
+  }
+
   function render() {
     request = 0;
+    if (!geometry) measure();
     if (!active) return;
-    const scrollBounds = scrollArea.getBoundingClientRect();
-    const heroBounds = hero.getBoundingClientRect();
-    const introBounds = intro.getBoundingClientRect();
-    const targetBounds = target.getBoundingClientRect();
-    const distance = Math.max(1, scrollArea.offsetHeight - hero.offsetHeight);
-    const progress = clamp((heroBounds.top - scrollBounds.top) / (distance * 0.8));
-    hero.classList.toggle('hero-intro-active', progress < 0.995);
+    const { width, height, diameter, distance, viewportHeight } = geometry;
+    const area = scrollArea.getBoundingClientRect();
+    const stage = hero.getBoundingClientRect();
+    const progress = clamp((stage.top - area.top) / distance);
+    const wordOpacity = smooth(0.12, 0.36, progress);
+    hero.classList.toggle('hero-titles-moving', wordOpacity > 0 && stage.bottom > 0 && stage.top < viewportHeight);
+    if (progress === lastProgress) return;
+    lastProgress = progress;
 
     // First reach the final circle's bounding square, then round that fixed
     // square into the circle; both stages have zero velocity at their join.
     const shrink = smooth(0, 0.62, progress);
     const round = smooth(0.62, 1, progress);
-    const targetX = targetBounds.left - introBounds.left + targetBounds.width / 2;
-    const targetY = targetBounds.top - introBounds.top + targetBounds.height / 2;
-    const centerX = mix(introBounds.width / 2, targetX, shrink);
-    const centerY = mix(introBounds.height / 2, targetY, shrink);
-    const radiusX = mix(introBounds.width / 2, targetBounds.width / 2, shrink);
-    const radiusY = mix(introBounds.height / 2, targetBounds.height / 2, shrink);
-    const imageSize = Math.min(introBounds.width, introBounds.height);
-    const scale = mix(imageSize, targetBounds.width, shrink) / imageSize;
-    const offsetX = centerX - introBounds.width / 2;
-    const offsetY = centerY - introBounds.height / 2;
-    const portraitReveal = smooth(0.94, 1, progress);
-    const travel = compactScreen.matches ? 16 : 38;
+    const centerX = width / 2;
+    const centerY = height / 2;
+    const radiusX = mix(width, diameter, shrink) / 2;
+    const radiusY = mix(height, diameter, shrink) / 2;
+    const imageSize = mix(Math.min(width, height), diameter, shrink);
 
     clip.setAttribute('d', roundedFrame(centerX, centerY, radiusX, radiusY, round));
-    picture.style.transform = `translate3d(calc(-50% + ${offsetX}px), calc(-50% + ${offsetY}px), 0) scale(${scale})`;
-    frame.style.opacity = `${1 - portraitReveal}`;
-    name.style.transform = `translate3d(calc(-50% + ${(0.5 - progress) * travel}vw), 0, 0)`;
-    ideas.style.transform = `translate3d(calc(-50% + ${(progress - 0.5) * travel}vw), 0, 0)`;
-    hero.style.setProperty('--hero-word-opacity', smooth(0.12, 0.36, progress));
-    hero.style.setProperty('--hero-portrait-opacity', portraitReveal);
+    picture.setAttribute('x', centerX - imageSize / 2);
+    picture.setAttribute('y', centerY - imageSize / 2);
+    picture.setAttribute('width', imageSize);
+    picture.setAttribute('height', imageSize);
+    hero.style.setProperty('--hero-word-opacity', wordOpacity);
+    hero.style.setProperty('--hero-portrait-opacity', smooth(0.92, 1, progress));
+    hero.classList.toggle('hero-intro-settled', progress === 1);
   }
 
   function schedule() {
-    if (active && !request) request = requestAnimationFrame(render);
+    if (!request) request = requestAnimationFrame(render);
+  }
+
+  function resize() {
+    geometry = null;
+    lastProgress = -1;
+    schedule();
   }
 
   function syncMotion() {
-    if (reducedMotion.matches || !window.CSS || !CSS.supports('clip-path', 'url(#hero-intro-clip)')) {
-      active = false;
-      if (request) cancelAnimationFrame(request);
-      request = 0;
-      root.classList.remove('has-hero-intro');
-      hero.style.removeProperty('--hero-word-opacity');
-      hero.style.removeProperty('--hero-portrait-opacity');
-      hero.classList.remove('hero-intro-active');
-      return;
-    }
-    active = true;
-    root.classList.add('has-hero-intro');
-    hero.classList.add('hero-intro-active');
+    active = !reducedMotion.matches;
+    root.classList.toggle('has-hero-intro', active);
+    if (request) cancelAnimationFrame(request);
+    geometry = null;
+    lastProgress = -1;
     render();
   }
 
-  window.addEventListener('scroll', schedule, { passive: true });
-  window.addEventListener('resize', schedule, { passive: true });
-  window.addEventListener('load', schedule, { once: true });
+  avatar.addEventListener('load', syncImage);
+  if (avatar.currentSrc || avatar.complete) syncImage();
+  window.addEventListener('scroll', () => { if (active) schedule(); }, { passive: true });
+  window.addEventListener('resize', resize, { passive: true });
+  window.addEventListener('pageshow', resize);
+  if (viewport) viewport.addEventListener('resize', resize, { passive: true });
   if (reducedMotion.addEventListener) reducedMotion.addEventListener('change', syncMotion);
   else reducedMotion.addListener(syncMotion);
   syncMotion();
