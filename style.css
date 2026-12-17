@@ -341,25 +341,61 @@ html[data-material="off"] header.nav::before{-webkit-backdrop-filter:none;backdr
   .footer-mail-label{margin-top:clamp(6px,1.1svh,8px)}
 }
 
-/* Local brand marks keep the tool lists recognizable without third-party requests. */
-.fact-tools{--tool-mark-size:clamp(26px,2.5vw,34px)}
-.tool-icons{display:flex;flex-wrap:nowrap;align-items:flex-start;gap:clamp(4px,1.8vw,10px);list-style:none;margin:0;padding:0}
-.tool-icons--ai{gap:max(16px,calc(50px - var(--tool-mark-size)))}
-.tool-icons li{display:flex;flex:0 0 var(--tool-mark-size);width:var(--tool-mark-size);flex-direction:column;align-items:center;gap:5px;min-width:0}
-/* Gemini's transparent edge makes its visible mark slightly narrower than the tiles. */
-.tool-icons--ai li:last-child{margin-left:1.25px}
-.tool-mark{display:grid;place-items:center;width:var(--tool-mark-size);height:var(--tool-mark-size);flex:none}
-.tool-mark img{display:block;width:100%;height:100%;object-fit:contain}
-.tool-mark--capcut{padding:5px;border-radius:7px;background:#171817}
-.tool-mark--capcut img{filter:invert(1)}
-.tool-mark--deepseek img{border-radius:22%}
-.tool-name{color:var(--muted);font-size:10px;font-weight:600;line-height:1.2;white-space:nowrap}
-@media(min-width:701px){.facts{grid-template-columns:minmax(0,1fr) minmax(218px,1fr) minmax(0,1fr)}}
-@media(max-width:700px){
-  .facts .fact-education{grid-column:1;grid-row:1}
-  .facts .fact-interests{grid-column:2;grid-row:1}
-  .facts .fact-tools{grid-column:1/-1;grid-row:2}
-  .fact-tools{--tool-mark-size:clamp(25px,10vw,32px)}
+/* Keep the three information columns legible and give the icon rows room. */
+.facts {
+  --tool-mark-size: clamp(36px, 3.6vw, 48px);
+  --tool-gap: clamp(7px, 1vw, 14px);
+  gap: clamp(20px, 3vw, 48px);
+  padding-top: clamp(30px, 3vw, 48px);
+}
+.facts h4 { margin-bottom: clamp(18px, 2vw, 30px); font-size: clamp(14px, 1.1vw, 16px); }
+.facts strong { font-size: clamp(16px, 1.38vw, 20px); }
+.facts p {
+  margin: 9px 0 clamp(18px, 1.8vw, 28px);
+  font-size: clamp(14px, 1.18vw, 17px);
+  line-height: 1.65;
+}
+.tool-icons {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--tool-gap);
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.tool-icons--ai { gap: max(15px, var(--tool-gap)); }
+.tool-icons li {
+  display: flex;
+  flex: 0 0 var(--tool-mark-size);
+  width: var(--tool-mark-size);
+  min-width: 0;
+  flex-direction: column;
+  align-items: center;
+  gap: 7px;
+}
+.tool-mark {
+  display: grid;
+  place-items: center;
+  width: var(--tool-mark-size);
+  height: var(--tool-mark-size);
+  flex: none;
+}
+.tool-mark img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.tool-mark--capcut, .tool-mark--ollama { padding: 12%; border-radius: 22%; }
+.tool-mark--capcut { background: #171817; }
+.tool-mark--capcut img { filter: invert(1); }
+.tool-mark--deepseek img { border-radius: 22%; }
+.tool-mark--ollama { padding: 6px; background: #fff; }
+.tool-name { color: var(--muted); font-size: clamp(11px, .94vw, 14px); font-weight: 600; line-height: 1.2; white-space: nowrap; }
+@media (min-width: 701px) {
+  .facts { grid-template-columns: minmax(0, 1fr) minmax(calc(6 * var(--tool-mark-size) + 5 * var(--tool-gap)), 1.35fr) minmax(0, 1fr); }
+}
+@media (max-width: 700px) {
+  .facts { --tool-mark-size: clamp(33px, 10.6vw, 45px); --tool-gap: clamp(6px, 2.2vw, 10px); }
+  .facts .fact-education { grid-column: 1; grid-row: 1; }
+  .facts .fact-interests { grid-column: 2; grid-row: 1; }
+  .facts .fact-tools { grid-column: 1 / -1; grid-row: 2; }
+  .tool-name { font-size: 11px; }
 }
 
 /* Avoid scaling the live backdrop surface on touch devices while it blurs. */

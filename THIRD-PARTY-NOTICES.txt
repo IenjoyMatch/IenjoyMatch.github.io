@@ -17,4 +17,6 @@ The DeepSeek app icon is from its official App Store listing, supplied by Apple 
 
 The Hermes Agent icon is from the Hermes Agent repository (https://github.com/NousResearch/hermes-agent), copyright Nous Research, under the MIT License. See third-party-licenses/Nous-Research-LICENSE.txt.
 
+The Ollama icon is from the official Ollama repository (https://github.com/ollama/ollama/blob/main/docs/ollama-logo.svg), copyright Ollama. See third-party-licenses/Ollama-LICENSE.txt.
+
 The Adobe Photoshop, Illustrator, Premiere Pro, After Effects and Lightroom Classic icons were supplied by the site owner. All product names and logos remain trademarks of their respective owners.

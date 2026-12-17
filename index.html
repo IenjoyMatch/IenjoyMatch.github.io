@@ -1,5 +1,314 @@
-<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="IenjoyMatch 的个人作品与实践经历"><title>IenjoyMatch的个人小站</title><link rel="icon" type="image/png" href="avatar.png"><link rel="apple-touch-icon" href="avatar.png"><link rel="preload" as="image" type="image/webp" href="avatar-display.webp" fetchpriority="high"><script src="settings.js?v=20261113-avatarfast1"></script><link rel="stylesheet" href="style.css?v=20261211-hero2"><script defer src="nav.js?v=20261110-menu5"></script><script defer src="glass.js?v=20261110-menu5"></script><script defer src="portrait-hdr.js?v=20261112-hero1"></script><script defer src="menu.js?v=20261111-dots1"></script><script defer src="lenis-1.3.26.min.js"></script><script defer src="wheel.js?v=20261112-lenis1"></script><script defer src="scrollbar.js?v=20261112-scrollbar1"></script>
-<script defer src="hero-intro.js?v=20261211-hero2"></script></head><body id="top">
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="IenjoyMatch 的个人作品与实践经历">
+<title>IenjoyMatch的个人小站</title>
+<link rel="icon" type="image/png" href="avatar.png">
+<link rel="apple-touch-icon" href="avatar.png">
+<link rel="preload" as="image" href="assets/loader-bird.png" fetchpriority="high">
+<link rel="preload" as="image" type="image/webp" href="avatar-display.webp" fetchpriority="high">
+<style>
+  /* The opening screen can paint before the site's styles and fonts arrive. */
+  html.is-site-loading {
+    --loader-paper: #fdfcbc;
+    --loader-bird: #626360;
+    overflow: hidden;
+    background: var(--loader-paper);
+  }
+  .site-loader {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+    place-items: center;
+    overflow: hidden;
+    background: var(--loader-paper);
+    color: #514834;
+    touch-action: none;
+  }
+  .is-site-loading .site-loader { display: grid; }
+  .site-loader__curtain { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .site-loader__paper { fill: var(--loader-paper); }
+  .site-loader__opening { visibility: hidden; }
+  .is-site-leaving .site-loader { background: transparent; }
+  .is-site-leaving .site-loader__opening { visibility: visible; }
+  .is-site-leaving .site-loader__bird { opacity: 0; }
+  .is-site-leaving .site-loader__retry { visibility: hidden; }
+  .site-loader__bird {
+    position: relative;
+    display: block;
+    width: clamp(104px, 11vw, 148px);
+    height: auto;
+    filter: drop-shadow(0 3px 5px #6e5c3028);
+  }
+  .site-loader__art { visibility: hidden; }
+  .site-loader__placeholder { fill: var(--loader-bird); }
+  .site-loader__unfilled-color { flood-color: var(--loader-bird); }
+  .is-loader-art-ready .site-loader__placeholder { visibility: hidden; }
+  .is-loader-art-ready .site-loader__art { visibility: visible; }
+  .site-loader__retry {
+    position: absolute;
+    bottom: 62px;
+    padding: 9px 16px;
+    border: 1px solid currentColor;
+    border-radius: 20px;
+    background: transparent;
+    color: inherit;
+    font: 600 13px system-ui, sans-serif;
+    cursor: pointer;
+  }
+</style>
+<script>
+  (() => {
+    const root = document.documentElement;
+    const motion = matchMedia('(prefers-reduced-motion: reduce)');
+    const locked = [];
+    let leaving = false;
+    let resourceFailed = false;
+    let fillFrame = 0;
+    let fillStarted;
+    let fillLevel = 0;
+    let goldOpacity = 1;
+    let wave;
+    let gold;
+
+    root.classList.add('is-site-loading');
+
+    function unlock() {
+      root.classList.remove('is-site-loading', 'is-site-leaving', 'is-loader-art-ready');
+      for (const element of locked) element.removeAttribute('inert');
+    }
+
+    function showRetry() {
+      if (leaving) return;
+      const retry = document.querySelector('.site-loader__retry');
+      if (retry) retry.hidden = false;
+    }
+
+    // A slow request can be retried, but only a ready page opens the mask.
+    const retryTimer = setTimeout(showRetry, 15000);
+    window.addEventListener('error', event => {
+      const target = event.target;
+      if (target instanceof Element && target.matches('script[src], link[rel="stylesheet"]')) {
+        resourceFailed = true;
+        showRetry();
+      }
+    }, true);
+
+    function paintFill(level, now, opacity) {
+      if (!wave) {
+        wave = document.getElementById('site-loader-wave');
+        gold = document.querySelector('.site-loader__gold');
+      }
+      if (!wave || !gold) return false;
+      fillLevel = level;
+      goldOpacity = opacity;
+      const y = 887 - level * 695;
+      const x = Math.sin(now / 210) * 25;
+      wave.setAttribute('transform', 'translate(' + x + ' ' + y + ')');
+      gold.setAttribute('opacity', opacity);
+      return true;
+    }
+
+    function loopFill(now) {
+      if (leaving) return;
+      if (fillStarted === undefined) fillStarted = now;
+      const cycle = ((now - fillStarted) % 2200) / 2200;
+      const level = motion.matches ? 1 : Math.min(1, cycle / .77);
+      const opacity = motion.matches ? 1 : Math.min(1, (1 - cycle) / .12);
+      const painted = paintFill(level, now, opacity);
+      if (!painted || !motion.matches) fillFrame = requestAnimationFrame(loopFill);
+    }
+
+    function expandMask(loader) {
+      if (!root.classList.contains('is-site-loading') || motion.matches) {
+        unlock();
+        return;
+      }
+      const opening = loader.querySelector('.site-loader__opening');
+      const mark = loader.querySelector('.site-loader__bird');
+      const logo = mark.getBoundingClientRect();
+      const frame = loader.getBoundingClientRect();
+      const box = mark.viewBox.baseVal;
+      const x = logo.left + logo.width / 2 - frame.left;
+      const y = logo.top + logo.height / 2 - frame.top;
+      const origin = 'translate(' + (-box.x - box.width / 2) + ' ' + (-box.y - box.height / 2) + ')';
+      const startScale = logo.width / box.width;
+      // The silhouette contains a 110-unit radius around its center. Cover the
+      // farthest viewport corner before removing the loading screen.
+      const endScale = Math.hypot(Math.max(x, frame.width - x), Math.max(y, frame.height - y)) / 110;
+      const positionOpening = scale => opening.setAttribute('transform', 'translate(' + x + ' ' + y + ') scale(' + scale + ') ' + origin);
+      positionOpening(startScale);
+      root.classList.add('is-site-leaving');
+      const opened = performance.now();
+      function expand(now) {
+        const progress = Math.min(1, (now - opened) / 620);
+        const eased = progress * progress * (3 - 2 * progress);
+        positionOpening(startScale * Math.pow(endScale / startScale, eased));
+        if (progress < 1 && !motion.matches) requestAnimationFrame(expand);
+        else unlock();
+      }
+      requestAnimationFrame(expand);
+    }
+
+    function reveal() {
+      if (leaving) return;
+      leaving = true;
+      clearTimeout(retryTimer);
+      cancelAnimationFrame(fillFrame);
+      const loader = document.querySelector('.site-loader');
+      if (!loader || motion.matches) {
+        unlock();
+        return;
+      }
+      const from = fillLevel;
+      const fromOpacity = goldOpacity;
+      const started = performance.now();
+      const duration = 170 * Math.max(1 - from, 1 - fromOpacity);
+      function completeFill(now) {
+        if (!root.classList.contains('is-site-loading')) return;
+        const progress = duration ? Math.min(1, (now - started) / duration) : 1;
+        paintFill(from + (1 - from) * progress, now, fromOpacity + (1 - fromOpacity) * progress);
+        if (progress < 1) requestAnimationFrame(completeFill);
+        else requestAnimationFrame(() => expandMask(loader));
+      }
+      requestAnimationFrame(completeFill);
+    }
+
+    function waitForFooterArt() {
+      if (!root.classList.contains('footer-bird-loading')) return Promise.resolve();
+      return new Promise(resolve => {
+        const observer = new MutationObserver(() => {
+          if (root.classList.contains('footer-bird-loading')) return;
+          observer.disconnect();
+          resolve();
+        });
+        observer.observe(root, { attributes: true, attributeFilter: ['class'] });
+      });
+    }
+
+    async function decodeImage(image) {
+      if (image.decode) await image.decode();
+      else if (!image.complete) await new Promise((resolve, reject) => {
+        image.addEventListener('load', resolve, { once: true });
+        image.addEventListener('error', reject, { once: true });
+      });
+      if (!image.complete || !image.naturalWidth) throw new Error('An image could not be loaded.');
+    }
+
+    const artwork = new Image();
+    artwork.src = 'assets/loader-bird.png';
+    const artworkReady = decodeImage(artwork).then(() => {
+      root.classList.add('is-loader-art-ready');
+      fillFrame = requestAnimationFrame(loopFill);
+      return true;
+    }, () => {
+      showRetry();
+      return false;
+    });
+
+    document.addEventListener('DOMContentLoaded', () => {
+      const retry = document.querySelector('.site-loader__retry');
+      if (retry) retry.addEventListener('click', () => location.reload());
+      if (resourceFailed) showRetry();
+      for (const element of document.querySelectorAll('header.nav, main, footer, .mobile-menu, .page-scrollbar')) {
+        if (element.hasAttribute('inert')) continue;
+        element.setAttribute('inert', '');
+        locked.push(element);
+      }
+      for (const image of document.images) if (image.loading === 'lazy') image.loading = 'eager';
+    }, { once: true });
+
+    window.addEventListener('load', async () => {
+      try {
+        const stylesheet = document.getElementById('portfolio-style');
+        if (resourceFailed || !stylesheet.sheet || stylesheet.media !== 'all' || !await artworkReady) throw new Error('The page assets did not load.');
+        // Let the applied styles resolve the fonts and initial scene geometry.
+        await new Promise(resolve => requestAnimationFrame(resolve));
+        const images = Array.from(document.images);
+        const fonts = document.fonts;
+        await Promise.all([...images.map(decodeImage), fonts && fonts.ready]);
+        if (fonts && Array.from(fonts).some(font => font.status === 'error')) throw new Error('A font could not be loaded.');
+        await waitForFooterArt();
+
+        // Decode SVG textures that aren't already shared with a page image.
+        const sources = new Set(images.map(image => image.currentSrc || image.src));
+        const textures = [];
+        for (const layer of document.querySelectorAll('main svg image, footer svg image')) {
+          const href = layer.getAttribute('href') || layer.getAttribute('xlink:href');
+          if (!href) throw new Error('An image layer has no source.');
+          const src = new URL(href, document.baseURI).href;
+          if (sources.has(src)) continue;
+          sources.add(src);
+          const texture = new Image();
+          texture.src = src;
+          textures.push(decodeImage(texture));
+        }
+        await Promise.all(textures);
+        await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+        const frame = document.querySelector('#hero-intro-clip path');
+        if (resourceFailed || !window.portfolioAppearance || (!motion.matches && !frame.getAttribute('d'))) {
+          throw new Error('A page layer did not initialize.');
+        }
+        reveal();
+      } catch (_) {
+        showRetry();
+      }
+    }, { once: true });
+
+    window.addEventListener('pageshow', event => {
+      if (event.persisted && leaving) unlock();
+    });
+  })();
+</script>
+<link rel="preload" as="style" href="style.css?v=20261217-loading-tools">
+<link id="portfolio-style" rel="stylesheet" href="style.css?v=20261217-loading-tools" media="print" onload="this.media='all'">
+<noscript><link rel="stylesheet" href="style.css?v=20261217-loading-tools"></noscript>
+<script defer src="settings.js?v=20261113-avatarfast1"></script>
+<script defer src="nav.js?v=20261110-menu5"></script>
+<script defer src="glass.js?v=20261110-menu5"></script>
+<script defer src="portrait-hdr.js?v=20261112-hero1"></script>
+<script defer src="menu.js?v=20261111-dots1"></script>
+<script defer src="lenis-1.3.26.min.js"></script>
+<script defer src="wheel.js?v=20261112-lenis1"></script>
+<script defer src="scrollbar.js?v=20261112-scrollbar1"></script>
+<script defer src="hero-intro.js?v=20261211-hero2"></script>
+</head>
+<body id="top">
+<div class="site-loader" role="status" aria-label="正在加载作品集" data-lenis-prevent>
+  <svg class="site-loader__curtain" width="100%" height="100%" aria-hidden="true" focusable="false">
+    <defs>
+      <path id="site-loader-silhouette" d="M174 294C173 251 292 219 440 218C481 217 497 218 491 279C488 319 486 340 450 351L426 360C463 381 480 410 497 437C526 424 556 421 581 426C600 397 624 384 654 375C631 354 569 357 572 307C574 259 585 233 609 231C678 218 875 243 913 279C940 300 919 339 908 383C900 417 870 412 809 408C847 447 856 492 838 548C816 604 760 630 693 617C673 615 652 610 629 600C646 633 674 673 682 713C695 767 668 792 622 824C591 847 554 854 523 850C470 843 396 815 362 791C360 726 390 670 433 620L443 605C399 634 344 632 302 609C239 576 223 524 242 462C248 438 255 417 260 398C229 400 181 420 177 381L174 294Z"/>
+      <mask id="site-loader-cutout" maskUnits="userSpaceOnUse" x="0" y="0" width="100%" height="100%" style="mask-type:luminance">
+        <rect width="100%" height="100%" fill="white"/>
+        <use class="site-loader__opening" href="#site-loader-silhouette" xlink:href="#site-loader-silhouette" fill="black"/>
+      </mask>
+    </defs>
+    <rect class="site-loader__paper" width="100%" height="100%" mask="url(#site-loader-cutout)"/>
+  </svg>
+  <svg class="site-loader__bird" viewBox="164 205 772 659" width="772" height="659" aria-hidden="true" focusable="false">
+    <defs>
+      <image id="site-loader-texture" x="172" y="216" width="756" height="637" preserveAspectRatio="none" href="assets/loader-bird.png" xlink:href="assets/loader-bird.png"/>
+      <filter id="site-loader-unfilled" color-interpolation-filters="sRGB">
+        <feFlood class="site-loader__unfilled-color"/>
+        <feComposite in2="SourceGraphic" operator="in"/>
+      </filter>
+      <clipPath id="site-loader-fill" clipPathUnits="userSpaceOnUse">
+        <path id="site-loader-wave" d="M95 0C135 12 171 11 208 0S345-18 408 0 545 18 608 0 744-18 807 0 944 18 1005 0V900H95Z" transform="translate(0 887)"/>
+      </clipPath>
+    </defs>
+    <use class="site-loader__placeholder" href="#site-loader-silhouette" xlink:href="#site-loader-silhouette"/>
+    <g class="site-loader__art">
+      <use href="#site-loader-texture" xlink:href="#site-loader-texture" filter="url(#site-loader-unfilled)"/>
+      <g class="site-loader__gold" clip-path="url(#site-loader-fill)">
+        <use href="#site-loader-texture" xlink:href="#site-loader-texture"/>
+      </g>
+    </g>
+  </svg>
+  <button class="site-loader__retry" type="button" hidden>重新加载</button>
+</div>
 <header class="nav"><a class="logo" href="#top" aria-label="IenjoyMatch，返回顶部"><span class="logo-roll" aria-hidden="true"><span class="logo-name"><i style="--i:0">I</i><i style="--i:1">e</i><i style="--i:2">n</i><i style="--i:3">j</i><i style="--i:4">o</i><i style="--i:5">y</i><i style="--i:6">M</i><i style="--i:7">a</i><i style="--i:8">t</i><i style="--i:9">c</i><i style="--i:10">h</i></span><span class="logo-return"><svg class="logo-arrow" style="--i:0" viewBox="0 0 12 14" aria-hidden="true"><path d="M6 13V1.5M1.5 6 6 1.5 10.5 6"/></svg><span><i style="--i:0">回</i><i style="--i:1">到</i><i style="--i:2">顶</i><i style="--i:3">部</i></span></span></span></a><nav aria-label="主导航"><a href="#work">作品</a><a href="#about">关于自己</a><a href="#experience">经历</a></nav></header>
 <main><div class="hero-scroll">
 <section class="hero" aria-label="首页">
@@ -22,7 +331,7 @@
 </section>
 </div>
 <section id="work" class="section wrap"><div class="section-index"><span>01 / SELECTED WORK</span><span>内容 · 摄影 · 影像</span></div><h2>Selected <em>work</em><span class="dot">.</span></h2><div class="work-grid" aria-label="作品展示区域"><div class="work-placeholder" aria-hidden="true"></div><div class="work-placeholder" aria-hidden="true"></div></div></section>
-<section id="about" class="section about"><div class="wrap"><div class="section-index"><span>02 / ABOUT ME</span><span>GUANGZHOU, CHINA</span></div><h2>About <em>me</em><span class="dot">.</span></h2><div class="about-grid"><div class="about-copy"><h3>用好奇观察生活，<br>用<span>创作讲述故事。</span></h3><p>我是 IenjoyMatch，网络与新媒体专业学生。关注城市文化、影像和新媒体内容，喜欢从日常中寻找选题，把想法变成有温度、有表达的作品。</p><div class="facts"><div class="fact-education"><h4>● EDUCATION</h4><strong>广东技术师范大学</strong><p>网络与新媒体<br>2023 — 2027</p></div><div class="fact-tools"><h4>■ TOOLS</h4><ul class="tool-icons" aria-label="视觉设计、照片处理与影像剪辑工具"><li><span class="tool-mark"><img src="assets/tool-logos/photoshop.svg" alt="Adobe Photoshop" width="34" height="34" decoding="async"></span><span class="tool-name" aria-hidden="true">Ps</span></li><li><span class="tool-mark"><img src="assets/tool-logos/illustrator.svg" alt="Adobe Illustrator" width="34" height="34" decoding="async"></span><span class="tool-name" aria-hidden="true">Ai</span></li><li><span class="tool-mark"><img src="assets/tool-logos/premiere.svg" alt="Adobe Premiere Pro" width="34" height="34" decoding="async"></span><span class="tool-name" aria-hidden="true">Pr</span></li><li><span class="tool-mark"><img src="assets/tool-logos/after-effects.svg" alt="Adobe After Effects" width="34" height="34" decoding="async"></span><span class="tool-name" aria-hidden="true">Ae</span></li><li><span class="tool-mark"><img src="assets/tool-logos/lightroom.svg" alt="Adobe Lightroom Classic" width="34" height="34" decoding="async"></span><span class="tool-name" aria-hidden="true">LrC</span></li><li><span class="tool-mark tool-mark--capcut"><img src="assets/tool-logos/capcut.svg" alt="剪映" width="34" height="34" decoding="async"></span><span class="tool-name" aria-hidden="true">剪映</span></li></ul><p>视觉设计、照片处理与影像剪辑</p><ul class="tool-icons tool-icons--ai" aria-label="AIGC 工具"><li><span class="tool-mark"><img src="assets/tool-logos/codex.svg" alt="Codex" width="34" height="34" decoding="async"></span><span class="tool-name" aria-hidden="true">Codex</span></li><li><span class="tool-mark"><img src="assets/tool-logos/gemini.svg" alt="Gemini" width="34" height="34" decoding="async"></span><span class="tool-name" aria-hidden="true">Gemini</span></li><li><span class="tool-mark tool-mark--deepseek"><img src="assets/tool-logos/deepseek.jpg" alt="DeepSeek" width="34" height="34" decoding="async"></span><span class="tool-name" aria-hidden="true">DeepSeek</span></li><li><span class="tool-mark tool-mark--hermes"><img src="assets/tool-logos/hermes.svg" alt="Hermes Agent" width="34" height="34" decoding="async"></span><span class="tool-name" aria-hidden="true">Hermes</span></li></ul><p>AI 辅助创作与内容制作</p></div><div class="fact-interests"><h4>▲ INTERESTS</h4><strong>城市与摄影</strong><p>观察与记录</p><strong>内容与数据</strong><p>策划与运营</p></div></div></div></div></div></section>
+<section id="about" class="section about"><div class="wrap"><div class="section-index"><span>02 / ABOUT ME</span><span>GUANGZHOU, CHINA</span></div><h2>About <em>me</em><span class="dot">.</span></h2><div class="about-grid"><div class="about-copy"><h3>用好奇观察生活，<br>用<span>创作讲述故事。</span></h3><p>我是 IenjoyMatch，网络与新媒体专业学生。关注城市文化、影像和新媒体内容，喜欢从日常中寻找选题，把想法变成有温度、有表达的作品。</p><div class="facts"><div class="fact-education"><h4>● EDUCATION</h4><strong>广东技术师范大学</strong><p>网络与新媒体<br>2023 — 2027</p></div><div class="fact-tools"><h4>■ TOOLS</h4><ul class="tool-icons" aria-label="视觉设计、照片处理与影像剪辑工具"><li><span class="tool-mark"><img src="assets/tool-logos/photoshop.svg" alt="Adobe Photoshop" width="48" height="48" decoding="async"></span><span class="tool-name" aria-hidden="true">Ps</span></li><li><span class="tool-mark"><img src="assets/tool-logos/illustrator.svg" alt="Adobe Illustrator" width="48" height="48" decoding="async"></span><span class="tool-name" aria-hidden="true">Ai</span></li><li><span class="tool-mark"><img src="assets/tool-logos/premiere.svg" alt="Adobe Premiere Pro" width="48" height="48" decoding="async"></span><span class="tool-name" aria-hidden="true">Pr</span></li><li><span class="tool-mark"><img src="assets/tool-logos/after-effects.svg" alt="Adobe After Effects" width="48" height="48" decoding="async"></span><span class="tool-name" aria-hidden="true">Ae</span></li><li><span class="tool-mark"><img src="assets/tool-logos/lightroom.svg" alt="Adobe Lightroom Classic" width="48" height="48" decoding="async"></span><span class="tool-name" aria-hidden="true">LrC</span></li><li><span class="tool-mark tool-mark--capcut"><img src="assets/tool-logos/capcut.svg" alt="剪映" width="48" height="48" decoding="async"></span><span class="tool-name" aria-hidden="true">剪映</span></li></ul><p>视觉设计、照片处理与影像剪辑</p><ul class="tool-icons tool-icons--ai" aria-label="AIGC 工具"><li><span class="tool-mark"><img src="assets/tool-logos/codex.svg" alt="Codex" width="48" height="48" decoding="async"></span><span class="tool-name" aria-hidden="true">Codex</span></li><li><span class="tool-mark"><img src="assets/tool-logos/gemini.svg" alt="Gemini" width="48" height="48" decoding="async"></span><span class="tool-name" aria-hidden="true">Gemini</span></li><li><span class="tool-mark tool-mark--deepseek"><img src="assets/tool-logos/deepseek.jpg" alt="DeepSeek" width="48" height="48" decoding="async"></span><span class="tool-name" aria-hidden="true">DeepSeek</span></li><li><span class="tool-mark tool-mark--hermes"><img src="assets/tool-logos/hermes.svg" alt="Hermes Agent" width="48" height="48" decoding="async"></span><span class="tool-name" aria-hidden="true">Hermes</span></li><li><span class="tool-mark tool-mark--ollama"><img src="assets/tool-logos/ollama.svg" alt="Ollama" width="48" height="48" decoding="async"></span><span class="tool-name" aria-hidden="true">Ollama</span></li></ul><p>AI 辅助创作与内容制作</p></div><div class="fact-interests"><h4>▲ INTERESTS</h4><strong>城市与摄影</strong><p>观察与记录</p><strong>内容与数据</strong><p>策划与运营</p></div></div></div></div></div></section>
 <section id="experience" class="section wrap"><div class="section-index"><span>03 / EXPERIENCE</span><span>实践与校园经历</span></div><h2>Experience<span class="dot">.</span></h2><p class="section-intro">在真实项目里学习，从每一次实践中积累经验。</p><div class="experience-list"><article><div class="date">2026.09 — 至今</div><div><div class="exp-title"><h3>新媒体运营</h3><span>广州市玛雅文化传播有限公司</span></div><p>独立完成无忧行小红书和 APP 的文案编写、图片制作，结合设计软件与 Codex AI 辅助创作，并参与舆情监控。</p><div class="tags"><span>内容策划</span><span>视觉制作</span><span>AI 辅助</span></div></div></article><article><div class="date">2024.10 — 至今</div><div><div class="exp-title"><h3>个人小红书账号运营</h3><span>摄影类博主</span></div><p>聚焦广州城市纪实与本地文化，独立完成选题、拍摄、排版、发布及用户维护；结合平台数据持续优化内容。</p><div class="tags"><span>城市纪实</span><span>摄影</span><span>账号运营</span></div></div></article><article><div class="date">2024.12</div><div><div class="exp-title"><h3>新闻采编摄制</h3><span>校园实践 / 策划与后期</span></div><p>围绕广州地铁 11 号线开通，完成选题策划、采访提纲和拍摄脚本，参与镜头拍摄与后期制作。</p><div class="tags"><span>选题策划</span><span>拍摄</span><span>后期</span></div></div></article><article><div class="date">2024.02</div><div><div class="exp-title"><h3>官微新年推文制作</h3><span>校园实践 / 摄影与内容</span></div><p>协助校新闻社拍摄新年场景，参与图片后期修图及视觉设计，制作适合公众号风格的素材。</p><div class="tags"><span>摄影</span><span>视觉设计</span></div></div></article></div></section></main>
 <footer class="site-footer" id="contact" aria-labelledby="footer-title">
   <div class="footer-panel">
