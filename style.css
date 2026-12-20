@@ -515,6 +515,36 @@ html.is-dragging-page-scrollbar,html.is-dragging-page-scrollbar *{cursor:grabbin
   pointer-events: none;
 }
 
+.hero-intro__sky { opacity: var(--hero-sky-opacity, 1); }
+.hero-intro__contours {
+  fill: none;
+  stroke: #bcb6a4;
+  stroke-width: 1;
+  stroke-opacity: .51;
+}
+.hero-intro__orbit {
+  fill: none;
+  stroke: #b8a77e;
+  stroke-opacity: .58;
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+.hero-intro__star-halo { fill: #ead29a; opacity: .32; }
+.hero-intro__star { fill: #cb9f3f; }
+.hero-intro__planet {
+  stroke: white;
+  stroke-width: 1.5;
+  vector-effect: non-scaling-stroke;
+}
+.hero-intro__planet--inner { fill: #a09675; }
+.hero-intro__planet--middle { fill: #a7ac9e; }
+.hero-intro__planet--outer { fill: #c5a461; }
+.hero-intro__bird {
+  filter:
+    drop-shadow(0 clamp(3px, .48vw, 8px) clamp(4px, .65vw, 10px) rgb(80 68 47 / calc(var(--hero-sky-opacity, 1) * .17)))
+    drop-shadow(0 clamp(8px, 1.2vw, 21px) clamp(9px, 1.4vw, 25px) rgb(120 101 63 / calc(var(--hero-sky-opacity, 1) * .16)));
+}
+
 .has-hero-intro .hero-scroll { height: calc(var(--hero-height) + var(--hero-scroll-distance)); }
 .has-hero-intro .hero { position: sticky; top: var(--hero-nav-height); }
 .has-hero-intro .hero-words { opacity: var(--hero-word-opacity, 0); }

@@ -9,6 +9,7 @@
 <link rel="apple-touch-icon" href="avatar.png">
 <link rel="preload" as="image" href="assets/loader-bird.png" fetchpriority="high">
 <link rel="preload" as="image" type="image/webp" href="avatar-display.webp" fetchpriority="high">
+<link rel="preload" as="image" type="image/webp" href="assets/hero-bird.webp" media="(prefers-reduced-motion: no-preference)">
 <style>
   /* The opening screen can paint before the site's styles and fonts arrive. */
   html.is-site-loading {
@@ -263,9 +264,9 @@
     });
   })();
 </script>
-<link rel="preload" as="style" href="style.css?v=20261217-layout-colors">
-<link id="portfolio-style" rel="stylesheet" href="style.css?v=20261217-layout-colors" media="print" onload="this.media='all'">
-<noscript><link rel="stylesheet" href="style.css?v=20261217-layout-colors"></noscript>
+<link rel="preload" as="style" href="style.css?v=20261220-hero-orbits">
+<link id="portfolio-style" rel="stylesheet" href="style.css?v=20261220-hero-orbits" media="print" onload="this.media='all'">
+<noscript><link rel="stylesheet" href="style.css?v=20261220-hero-orbits"></noscript>
 <script defer src="settings.js?v=20261113-avatarfast1"></script>
 <script defer src="nav.js?v=20261110-menu5"></script>
 <script defer src="glass.js?v=20261110-menu5"></script>
@@ -274,7 +275,7 @@
 <script defer src="lenis-1.3.26.min.js"></script>
 <script defer src="wheel.js?v=20261112-lenis1"></script>
 <script defer src="scrollbar.js?v=20261112-scrollbar1"></script>
-<script defer src="hero-intro.js?v=20261211-hero2"></script>
+<script defer src="hero-intro.js?v=20261220-hero-orbits"></script>
 </head>
 <body id="top">
 <div class="site-loader" role="status" aria-label="正在加载作品集" data-lenis-prevent>
@@ -322,10 +323,61 @@
   </h1>
   <div class="portrait hero-portrait"><span class="portrait-glass" aria-hidden="true"></span><span class="portrait-ring" aria-hidden="true"></span><div class="portrait-inner"><picture class="portrait-picture"><source srcset="avatar-display.webp" type="image/webp"><img src="avatar.png" width="1080" height="1080" fetchpriority="high" decoding="async" alt="IenjoyMatch 的金色头像"></picture></div></div>
   <svg class="hero-intro" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" aria-hidden="true" focusable="false">
-    <defs><clipPath id="hero-intro-clip" clipPathUnits="userSpaceOnUse"><path></path></clipPath></defs>
+    <defs>
+      <clipPath id="hero-intro-clip" clipPathUnits="userSpaceOnUse"><path></path></clipPath>
+      <radialGradient id="hero-bird-clearance">
+        <stop offset=".52" stop-color="white"/>
+        <stop offset="1" stop-color="white" stop-opacity="0"/>
+      </radialGradient>
+      <path id="hero-contour" vector-effect="non-scaling-stroke"
+        d="M-202 -54C-181 -110 -100 -142 -41 -101C4 -70 52 -111 112 -115C176 -119 234 -69 195 -22C162 18 153 84 94 108C42 129 7 94 -43 108C-96 123 -141 105 -174 74C-203 46 -225 7 -202 -54Z">
+        <animate attributeName="d" dur="24s" repeatCount="indefinite" calcMode="spline"
+          keyTimes="0;.33;.67;1" keySplines=".42 0 .58 1;.42 0 .58 1;.42 0 .58 1"
+          values="
+            M-202 -54C-181 -110 -100 -142 -41 -101C4 -70 52 -111 112 -115C176 -119 234 -69 195 -22C162 18 153 84 94 108C42 129 7 94 -43 108C-96 123 -141 105 -174 74C-203 46 -225 7 -202 -54Z;
+            M-194 -86C-149 -139 -97 -137 -43 -111C9 -84 48 -60 107 -92C166 -124 232 -96 209 -34C188 17 148 46 95 65C48 83 47 127 -21 128C-98 129 -136 85 -175 48C-213 12 -240 -32 -194 -86Z;
+            M-209 -28C-186 -88 -121 -146 -56 -120C-4 -99 28 -99 85 -124C152 -153 205 -100 204 -45C202 14 153 16 125 74C100 126 35 143 -25 106C-70 78 -140 119 -190 84C-229 56 -231 31 -209 -28Z;
+            M-202 -54C-181 -110 -100 -142 -41 -101C4 -70 52 -111 112 -115C176 -119 234 -69 195 -22C162 18 153 84 94 108C42 129 7 94 -43 108C-96 123 -141 105 -174 74C-203 46 -225 7 -202 -54Z"/>
+      </path>
+    </defs>
     <g clip-path="url(#hero-intro-clip)">
       <rect width="100%" height="100%" fill="white"/>
-      <image preserveAspectRatio="xMidYMid meet"/>
+      <g class="hero-intro__sky">
+        <g class="hero-intro__contours">
+          <g class="hero-intro__contour--west">
+            <use href="#hero-contour" transform="scale(1.3)" opacity=".66"/>
+            <use href="#hero-contour" transform="scale(.98)"/>
+            <use href="#hero-contour" transform="scale(.69)"/>
+            <use href="#hero-contour" transform="scale(.39)" opacity=".78"/>
+          </g>
+          <g class="hero-intro__contour--east">
+            <use href="#hero-contour" transform="scale(1.38)" opacity=".62"/>
+            <use href="#hero-contour" transform="scale(1.07)"/>
+            <use href="#hero-contour" transform="scale(.77)"/>
+            <use href="#hero-contour" transform="scale(.47)" opacity=".78"/>
+          </g>
+        </g>
+        <g class="hero-intro__system">
+          <g transform="rotate(-19)">
+            <path class="hero-intro__orbit" id="hero-orbit-inner" d="M76 0a76 36 0 1 0-152 0a76 36 0 1 0 152 0"/>
+            <path class="hero-intro__orbit" id="hero-orbit-middle" d="M139 0a139 66 0 1 0-278 0a139 66 0 1 0 278 0"/>
+            <path class="hero-intro__orbit" id="hero-orbit-outer" d="M208 0a208 99 0 1 0-416 0a208 99 0 1 0 416 0"/>
+            <circle class="hero-intro__star-halo" r="15"/>
+            <circle class="hero-intro__star" r="7.4"/>
+            <circle class="hero-intro__planet hero-intro__planet--inner" r="4.7">
+              <animateMotion dur="18s" begin="-2.6s" repeatCount="indefinite"><mpath href="#hero-orbit-inner"/></animateMotion>
+            </circle>
+            <circle class="hero-intro__planet hero-intro__planet--middle" r="6">
+              <animateMotion dur="29s" begin="-13s" repeatCount="indefinite"><mpath href="#hero-orbit-middle"/></animateMotion>
+            </circle>
+            <circle class="hero-intro__planet hero-intro__planet--outer" r="5.1">
+              <animateMotion dur="43s" begin="-30s" repeatCount="indefinite"><mpath href="#hero-orbit-outer"/></animateMotion>
+            </circle>
+          </g>
+        </g>
+        <ellipse class="hero-intro__clearance" cx="50%" cy="50%" fill="url(#hero-bird-clearance)"/>
+      </g>
+      <image class="hero-intro__bird" href="assets/hero-bird.webp" preserveAspectRatio="xMidYMid meet"/>
     </g>
   </svg>
 </section>

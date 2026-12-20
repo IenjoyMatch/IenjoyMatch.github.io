@@ -1,17 +1,23 @@
-// The SVG frame follows page scroll while the titles run on their own clock.
+// The portrait frame follows page scroll. The background and titles animate independently.
 (() => {
   const root = document.documentElement;
   const scrollArea = document.querySelector('.hero-scroll');
   const hero = document.querySelector('.hero-scroll .hero');
   const target = document.querySelector('.hero-portrait .portrait-inner');
-  const avatar = document.querySelector('.hero-portrait img');
-  const picture = document.querySelector('.hero-intro image');
+  const intro = document.querySelector('.hero-intro');
+  const picture = document.querySelector('.hero-intro__bird');
   const clip = document.querySelector('#hero-intro-clip path');
-  if (!scrollArea || !hero || !target || !avatar || !picture || !clip) return;
+  if (!scrollArea || !hero || !target || !intro || !picture || !clip) return;
+
+  const westContour = intro.querySelector('.hero-intro__contour--west');
+  const eastContour = intro.querySelector('.hero-intro__contour--east');
+  const system = intro.querySelector('.hero-intro__system');
+  const clearance = intro.querySelector('.hero-intro__clearance');
 
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
   const viewport = window.visualViewport;
   let active = false;
+  let skyMoving = true;
   let request = 0;
   let geometry;
   let lastProgress = -1;
@@ -65,11 +71,23 @@
     return path + ' Z';
   }
 
-  function syncImage() {
-    // Reuse the browser's selected picture source, including its PNG fallback.
-    const source = avatar.currentSrc || avatar.src;
-    picture.setAttribute('href', source);
-    picture.setAttributeNS('http://www.w3.org/1999/xlink', 'xlink:href', source);
+  function layoutSky(width, height) {
+    const compact = width < height;
+    const contourScale = compact ? width / 285 : Math.max(width / 680, height / 435);
+    const orbitRadius = compact ? Math.min(width * .37, height * .22) : Math.min(width * .175, height * .31);
+    const centerX = width * (compact ? .38 : .20);
+    const centerY = height * (compact ? .81 : .49);
+
+    westContour.setAttribute('transform', `translate(${width * (compact ? -.27 : -.045)} ${height * .89}) rotate(-26) scale(${contourScale})`);
+    eastContour.setAttribute('transform', `translate(${width * .96} ${height * .245}) rotate(29) scale(${contourScale * 1.04})`);
+    system.setAttribute('transform', `translate(${centerX} ${centerY}) scale(${orbitRadius / 208})`);
+  }
+
+  function setSkyMotion(moving) {
+    if (moving === skyMoving) return;
+    skyMoving = moving;
+    if (moving) intro.unpauseAnimations();
+    else intro.pauseAnimations();
   }
 
   function measure() {
@@ -82,6 +100,7 @@
 
     const { width, height } = hero.getBoundingClientRect();
     const diameter = target.getBoundingClientRect().width;
+    layoutSky(width, height);
     geometry = {
       width,
       height,
@@ -94,13 +113,19 @@
   function render() {
     request = 0;
     if (!geometry) measure();
-    if (!active) return;
+    if (!active) {
+      setSkyMotion(false);
+      return;
+    }
     const { width, height, diameter, distance, viewportHeight } = geometry;
     const area = scrollArea.getBoundingClientRect();
     const stage = hero.getBoundingClientRect();
     const progress = clamp((stage.top - area.top) / distance);
     const wordOpacity = smooth(0.12, 0.36, progress);
-    hero.classList.toggle('hero-titles-moving', wordOpacity > 0 && stage.bottom > 0 && stage.top < viewportHeight);
+    const skyOpacity = 1 - smooth(.12, .63, progress);
+    const onScreen = stage.bottom > 0 && stage.top < viewportHeight;
+    hero.classList.toggle('hero-titles-moving', wordOpacity > 0 && onScreen);
+    setSkyMotion(skyOpacity > 0 && onScreen && !document.hidden);
     if (progress === lastProgress) return;
     lastProgress = progress;
 
@@ -119,6 +144,9 @@
     picture.setAttribute('y', centerY - imageSize / 2);
     picture.setAttribute('width', imageSize);
     picture.setAttribute('height', imageSize);
+    clearance.setAttribute('rx', imageSize * .47);
+    clearance.setAttribute('ry', imageSize * .44);
+    hero.style.setProperty('--hero-sky-opacity', skyOpacity);
     hero.style.setProperty('--hero-word-opacity', wordOpacity);
     hero.style.setProperty('--hero-portrait-opacity', smooth(0.92, 1, progress));
     hero.classList.toggle('hero-intro-settled', progress === 1);
@@ -143,11 +171,11 @@
     render();
   }
 
-  avatar.addEventListener('load', syncImage);
-  if (avatar.currentSrc || avatar.complete) syncImage();
   window.addEventListener('scroll', () => { if (active) schedule(); }, { passive: true });
   window.addEventListener('resize', resize, { passive: true });
+  window.addEventListener('load', resize, { once: true });
   window.addEventListener('pageshow', resize);
+  document.addEventListener('visibilitychange', schedule);
   if (viewport) viewport.addEventListener('resize', resize, { passive: true });
   if (reducedMotion.addEventListener) reducedMotion.addEventListener('change', syncMotion);
   else reducedMotion.addListener(syncMotion);
