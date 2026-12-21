@@ -95,7 +95,8 @@
     const scale = Math.min(widthLimit / (orbitWidth * .75), heightLimit / 246);
     const x = orbitWidth * .25 * scale;
     const y = besideBird ? height * .25 : belowBird + lowerSpace / 2;
-    const transform = `translate(${x} ${y}) scale(${scale}) rotate(-19)`;
+    const tilt = besideBird ? 19 : -19;
+    const transform = `translate(${x} ${y}) scale(${scale}) rotate(${tilt})`;
     system.setAttribute('transform', transform);
     orbitClearance.setAttribute('transform', transform);
   }
