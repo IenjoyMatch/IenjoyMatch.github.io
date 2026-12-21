@@ -12,6 +12,7 @@
   const westContour = intro.querySelector('.hero-intro__contour--west');
   const eastContour = intro.querySelector('.hero-intro__contour--east');
   const system = intro.querySelector('.hero-intro__system');
+  const orbitClearance = intro.querySelector('.hero-intro__orbit-clearance');
   const clearance = intro.querySelector('.hero-intro__clearance');
 
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
@@ -72,15 +73,31 @@
   }
 
   function layoutSky(width, height) {
-    const compact = width < height;
-    const contourScale = compact ? width / 285 : Math.max(width / 680, height / 435);
-    const orbitRadius = compact ? Math.min(width * .37, height * .22) : Math.min(width * .175, height * .31);
-    const centerX = width * (compact ? .38 : .20);
-    const centerY = height * (compact ? .81 : .49);
+    const imageSize = Math.min(width, height);
+    const gutter = Math.max(14, Math.min(32, width * .025));
+    // The visible artwork extends about 34% left and 29% down from its center.
+    const sideSpace = width / 2 - imageSize * .34 - gutter;
+    const besideBird = width >= height && sideSpace >= 180;
+    const belowBird = height / 2 + imageSize * .29 + gutter;
+    const lowerSpace = Math.max(0, height - gutter - belowBird);
+    const contourScale = besideBird
+      ? Math.max(width / 720, height / 470)
+      : Math.min(width / 281, height / 410);
 
-    westContour.setAttribute('transform', `translate(${width * (compact ? -.27 : -.045)} ${height * .89}) rotate(-26) scale(${contourScale})`);
-    eastContour.setAttribute('transform', `translate(${width * .96} ${height * .245}) rotate(29) scale(${contourScale * 1.04})`);
-    system.setAttribute('transform', `translate(${centerX} ${centerY}) scale(${orbitRadius / 208})`);
+    westContour.setAttribute('transform', `translate(${width * (besideBird ? -.035 : -.31)} ${height * (besideBird ? .86 : .64)}) rotate(-24) scale(${contourScale})`);
+    eastContour.setAttribute('transform', `translate(${width * .96} ${height * .27}) rotate(29) scale(${contourScale * 1.04})`);
+
+    // The rotated orbit is about 400 units wide, with room for the planet
+    // markers in 246 units of height. Let a quarter extend past the left edge.
+    const orbitWidth = 400;
+    const widthLimit = besideBird ? sideSpace : width * .7;
+    const heightLimit = besideBird ? height * .34 : lowerSpace;
+    const scale = Math.min(widthLimit / (orbitWidth * .75), heightLimit / 246);
+    const x = orbitWidth * .25 * scale;
+    const y = besideBird ? height * .25 : belowBird + lowerSpace / 2;
+    const transform = `translate(${x} ${y}) scale(${scale}) rotate(-19)`;
+    system.setAttribute('transform', transform);
+    orbitClearance.setAttribute('transform', transform);
   }
 
   function setSkyMotion(moving) {

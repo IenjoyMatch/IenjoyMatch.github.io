@@ -264,9 +264,9 @@
     });
   })();
 </script>
-<link rel="preload" as="style" href="style.css?v=20261220-hero-orbits">
-<link id="portfolio-style" rel="stylesheet" href="style.css?v=20261220-hero-orbits" media="print" onload="this.media='all'">
-<noscript><link rel="stylesheet" href="style.css?v=20261220-hero-orbits"></noscript>
+<link rel="preload" as="style" href="style.css?v=20261221-hero-flow">
+<link id="portfolio-style" rel="stylesheet" href="style.css?v=20261221-hero-flow" media="print" onload="this.media='all'">
+<noscript><link rel="stylesheet" href="style.css?v=20261221-hero-flow"></noscript>
 <script defer src="settings.js?v=20261113-avatarfast1"></script>
 <script defer src="nav.js?v=20261110-menu5"></script>
 <script defer src="glass.js?v=20261110-menu5"></script>
@@ -275,7 +275,7 @@
 <script defer src="lenis-1.3.26.min.js"></script>
 <script defer src="wheel.js?v=20261112-lenis1"></script>
 <script defer src="scrollbar.js?v=20261112-scrollbar1"></script>
-<script defer src="hero-intro.js?v=20261220-hero-orbits"></script>
+<script defer src="hero-intro.js?v=20261221-hero-flow"></script>
 </head>
 <body id="top">
 <div class="site-loader" role="status" aria-label="正在加载作品集" data-lenis-prevent>
@@ -329,53 +329,70 @@
         <stop offset=".52" stop-color="white"/>
         <stop offset="1" stop-color="white" stop-opacity="0"/>
       </radialGradient>
+      <radialGradient id="hero-orbit-clearance">
+        <stop offset=".83" stop-color="black"/>
+        <stop offset="1" stop-color="black" stop-opacity="0"/>
+      </radialGradient>
+      <mask id="hero-contour-mask" maskUnits="userSpaceOnUse" x="0" y="0" width="100%" height="100%">
+        <rect width="100%" height="100%" fill="white"/>
+        <ellipse class="hero-intro__orbit-clearance" rx="266" ry="138" fill="url(#hero-orbit-clearance)"/>
+      </mask>
       <path id="hero-contour" vector-effect="non-scaling-stroke"
-        d="M-202 -54C-181 -110 -100 -142 -41 -101C4 -70 52 -111 112 -115C176 -119 234 -69 195 -22C162 18 153 84 94 108C42 129 7 94 -43 108C-96 123 -141 105 -174 74C-203 46 -225 7 -202 -54Z">
-        <animate attributeName="d" dur="24s" repeatCount="indefinite" calcMode="spline"
-          keyTimes="0;.33;.67;1" keySplines=".42 0 .58 1;.42 0 .58 1;.42 0 .58 1"
+        d="M205 -8C196.2 26.7 146.8 55.3 112 77C77.2 98.7 41.3 120.3 -4 122C-49.3 123.7 -126.3 105.5 -160 87C-193.7 68.5 -206.8 37.3 -206 11C-205.2 -15.3 -189.8 -50.5 -155 -71C-120.2 -91.5 -50.3 -102 3 -112C56.3 -122 131.3 -148.3 165 -131C198.7 -113.7 213.8 -42.7 205 -8Z">
+        <animate attributeName="d" dur="13s" begin="-1s" repeatCount="indefinite" calcMode="spline"
+          keyTimes="0;.24;.5;.76;1" keySplines=".42 0 .58 1;.42 0 .58 1;.42 0 .58 1;.42 0 .58 1"
           values="
-            M-202 -54C-181 -110 -100 -142 -41 -101C4 -70 52 -111 112 -115C176 -119 234 -69 195 -22C162 18 153 84 94 108C42 129 7 94 -43 108C-96 123 -141 105 -174 74C-203 46 -225 7 -202 -54Z;
-            M-194 -86C-149 -139 -97 -137 -43 -111C9 -84 48 -60 107 -92C166 -124 232 -96 209 -34C188 17 148 46 95 65C48 83 47 127 -21 128C-98 129 -136 85 -175 48C-213 12 -240 -32 -194 -86Z;
-            M-209 -28C-186 -88 -121 -146 -56 -120C-4 -99 28 -99 85 -124C152 -153 205 -100 204 -45C202 14 153 16 125 74C100 126 35 143 -25 106C-70 78 -140 119 -190 84C-229 56 -231 31 -209 -28Z;
-            M-202 -54C-181 -110 -100 -142 -41 -101C4 -70 52 -111 112 -115C176 -119 234 -69 195 -22C162 18 153 84 94 108C42 129 7 94 -43 108C-96 123 -141 105 -174 74C-203 46 -225 7 -202 -54Z"/>
+            M205 -8C196.2 26.7 146.8 55.3 112 77C77.2 98.7 41.3 120.3 -4 122C-49.3 123.7 -126.3 105.5 -160 87C-193.7 68.5 -206.8 37.3 -206 11C-205.2 -15.3 -189.8 -50.5 -155 -71C-120.2 -91.5 -50.3 -102 3 -112C56.3 -122 131.3 -148.3 165 -131C198.7 -113.7 213.8 -42.7 205 -8Z;
+            M126 8C130.8 42.3 141 100.8 122 132C103 163.2 44.2 202 12 195C-20.2 188 -45.5 123 -71 90C-96.5 57 -125.8 33.8 -141 -3C-156.2 -39.8 -184.3 -101 -162 -131C-139.7 -161 -49.5 -192.5 -7 -183C35.5 -173.5 70.8 -105.8 93 -74C115.2 -42.2 121.2 -26.3 126 8Z;
+            M224 -16C233.3 4.8 208 55.5 177 71C146 86.5 90.7 67.7 38 77C-14.7 86.3 -91 135.7 -139 127C-187 118.3 -250.5 53.7 -250 25C-249.5 -3.7 -173 -28.2 -136 -45C-99 -61.8 -70.8 -74.5 -28 -76C14.8 -77.5 79 -64 121 -54C163 -44 214.7 -36.8 224 -16Z;
+            M183 5C190.8 38.5 148 97.7 118 115C88 132.3 38.5 102.7 3 109C-32.5 115.3 -60.5 168.8 -95 153C-129.5 137.2 -203.7 53.8 -204 14C-204.3 -25.8 -132.3 -56.5 -97 -86C-61.7 -115.5 -20 -163 8 -163C36 -163 41.8 -114 71 -86C100.2 -58 175.2 -28.5 183 5Z;
+            M205 -8C196.2 26.7 146.8 55.3 112 77C77.2 98.7 41.3 120.3 -4 122C-49.3 123.7 -126.3 105.5 -160 87C-193.7 68.5 -206.8 37.3 -206 11C-205.2 -15.3 -189.8 -50.5 -155 -71C-120.2 -91.5 -50.3 -102 3 -112C56.3 -122 131.3 -148.3 165 -131C198.7 -113.7 213.8 -42.7 205 -8Z"/>
       </path>
     </defs>
     <g clip-path="url(#hero-intro-clip)">
       <rect width="100%" height="100%" fill="white"/>
       <g class="hero-intro__sky">
-        <g class="hero-intro__contours">
+        <g class="hero-intro__contours" mask="url(#hero-contour-mask)">
           <g class="hero-intro__contour--west">
-            <use href="#hero-contour" transform="scale(1.3)" opacity=".66"/>
-            <use href="#hero-contour" transform="scale(.98)"/>
-            <use href="#hero-contour" transform="scale(.69)"/>
-            <use href="#hero-contour" transform="scale(.39)" opacity=".78"/>
+            <g>
+              <animateTransform attributeName="transform" type="translate" dur="17s" repeatCount="indefinite"
+                calcMode="spline" keyTimes="0;.25;.5;.75;1" keySplines=".42 0 .58 1;.42 0 .58 1;.42 0 .58 1;.42 0 .58 1"
+                values="0 0;72 -82;112 24;-60 52;0 0"/>
+              <use href="#hero-contour" transform="scale(1.3)" opacity=".66"/>
+              <use href="#hero-contour" transform="scale(.98)"/>
+              <use href="#hero-contour" transform="scale(.69)"/>
+              <use href="#hero-contour" transform="scale(.39)" opacity=".78"/>
+            </g>
           </g>
           <g class="hero-intro__contour--east">
-            <use href="#hero-contour" transform="scale(1.38)" opacity=".62"/>
-            <use href="#hero-contour" transform="scale(1.07)"/>
-            <use href="#hero-contour" transform="scale(.77)"/>
-            <use href="#hero-contour" transform="scale(.47)" opacity=".78"/>
-          </g>
-        </g>
-        <g class="hero-intro__system">
-          <g transform="rotate(-19)">
-            <path class="hero-intro__orbit" id="hero-orbit-inner" d="M76 0a76 36 0 1 0-152 0a76 36 0 1 0 152 0"/>
-            <path class="hero-intro__orbit" id="hero-orbit-middle" d="M139 0a139 66 0 1 0-278 0a139 66 0 1 0 278 0"/>
-            <path class="hero-intro__orbit" id="hero-orbit-outer" d="M208 0a208 99 0 1 0-416 0a208 99 0 1 0 416 0"/>
-            <circle class="hero-intro__star-halo" r="15"/>
-            <circle class="hero-intro__star" r="7.4"/>
-            <circle class="hero-intro__planet hero-intro__planet--inner" r="4.7">
-              <animateMotion dur="18s" begin="-2.6s" repeatCount="indefinite"><mpath href="#hero-orbit-inner"/></animateMotion>
-            </circle>
-            <circle class="hero-intro__planet hero-intro__planet--middle" r="6">
-              <animateMotion dur="29s" begin="-13s" repeatCount="indefinite"><mpath href="#hero-orbit-middle"/></animateMotion>
-            </circle>
-            <circle class="hero-intro__planet hero-intro__planet--outer" r="5.1">
-              <animateMotion dur="43s" begin="-30s" repeatCount="indefinite"><mpath href="#hero-orbit-outer"/></animateMotion>
-            </circle>
+            <g>
+              <animateTransform attributeName="transform" type="translate" dur="19s" begin="-5s" repeatCount="indefinite"
+                calcMode="spline" keyTimes="0;.25;.5;.75;1" keySplines=".42 0 .58 1;.42 0 .58 1;.42 0 .58 1;.42 0 .58 1"
+                values="24 -56;-100 36;-36 86;74 -2;24 -56"/>
+              <use href="#hero-contour" transform="scale(1.38)" opacity=".62"/>
+              <use href="#hero-contour" transform="scale(1.07)"/>
+              <use href="#hero-contour" transform="scale(.77)"/>
+              <use href="#hero-contour" transform="scale(.47)" opacity=".78"/>
+            </g>
           </g>
         </g>
         <ellipse class="hero-intro__clearance" cx="50%" cy="50%" fill="url(#hero-bird-clearance)"/>
+        <g class="hero-intro__system">
+          <path class="hero-intro__orbit" id="hero-orbit-inner" d="M76 0a76 36 0 1 0-152 0a76 36 0 1 0 152 0"/>
+          <path class="hero-intro__orbit" id="hero-orbit-middle" d="M139 0a139 66 0 1 0-278 0a139 66 0 1 0 278 0"/>
+          <path class="hero-intro__orbit" id="hero-orbit-outer" d="M208 0a208 99 0 1 0-416 0a208 99 0 1 0 416 0"/>
+          <circle class="hero-intro__star-halo" r="15"/>
+          <circle class="hero-intro__star" r="7.4"/>
+          <circle class="hero-intro__planet hero-intro__planet--inner" r="4.7">
+            <animateMotion dur="18s" begin="-2.6s" repeatCount="indefinite"><mpath href="#hero-orbit-inner"/></animateMotion>
+          </circle>
+          <circle class="hero-intro__planet hero-intro__planet--middle" r="6">
+            <animateMotion dur="29s" begin="-13s" repeatCount="indefinite"><mpath href="#hero-orbit-middle"/></animateMotion>
+          </circle>
+          <circle class="hero-intro__planet hero-intro__planet--outer" r="5.1">
+            <animateMotion dur="43s" begin="-30s" repeatCount="indefinite"><mpath href="#hero-orbit-outer"/></animateMotion>
+          </circle>
+        </g>
       </g>
       <image class="hero-intro__bird" href="assets/hero-bird.webp" preserveAspectRatio="xMidYMid meet"/>
     </g>
