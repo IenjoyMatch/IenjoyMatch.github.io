@@ -227,6 +227,7 @@
       uniform vec2 resolution;
       uniform float pixelScale;
       uniform float seconds;
+      uniform vec3 cursor;
       out vec4 color;
 
       float gradientAt(ivec3 cell, vec3 offset) {
@@ -254,7 +255,11 @@
       }
 
       void main() {
-        vec2 position = (gl_FragCoord.xy - resolution * 0.5) / min(resolution.y, resolution.x * 1.5);
+        float cursorRadius = min(115.0 * pixelScale, min(resolution.x, resolution.y) * 0.24);
+        vec2 fromCursor = (gl_FragCoord.xy - cursor.xy * resolution) / max(cursorRadius, 1.0);
+        float falloff = 1.0 - smoothstep(0.0, 1.0, length(fromCursor));
+        vec2 pull = fromCursor * falloff * cursor.z * (cursorRadius * 0.24);
+        vec2 position = (gl_FragCoord.xy - pull - resolution * 0.5) / min(resolution.y, resolution.x * 1.5);
         float phase = seconds * 0.10;
         // Sample consecutive slices through a smoothly warped three-dimensional field.
         float bend = fieldAt(vec3(position + vec2(12.7, 8.2), 2.7 + phase * 0.13));
@@ -287,6 +292,7 @@
     const resolution = gl.getUniformLocation(program, 'resolution');
     const pixelScale = gl.getUniformLocation(program, 'pixelScale');
     const seconds = gl.getUniformLocation(program, 'seconds');
+    const cursorUniform = gl.getUniformLocation(program, 'cursor');
 
     let scheduled = 0;
     let elapsed = 0;
@@ -294,9 +300,27 @@
     let paintedAt = -Infinity;
     let visible = false;
     let lost = false;
+    const cursor = { x: .5, y: .5, targetX: .5, targetY: .5, strength: 0, lastMoved: -Infinity };
+
+    function moveCursor(event) {
+      if (event.pointerType !== 'mouse' || !scheduled) return;
+      const box = hero.getBoundingClientRect();
+      cursor.targetX = clamp((event.clientX - box.left) / box.width);
+      cursor.targetY = 1 - clamp((event.clientY - box.top) / box.height);
+      if (cursor.strength < .01) {
+        cursor.x = cursor.targetX;
+        cursor.y = cursor.targetY;
+      }
+      cursor.lastMoved = performance.now();
+    }
+
+    function releaseCursor() {
+      cursor.lastMoved = -Infinity;
+    }
 
     function paint() {
       gl.uniform1f(seconds, elapsed);
+      gl.uniform3f(cursorUniform, cursor.x, cursor.y, cursor.strength);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
       if (!visible) {
         intro.classList.add('hero-intro--contour-field');
@@ -305,8 +329,18 @@
     }
 
     function tick(now) {
-      if (previous !== undefined) elapsed += Math.min(now - previous, 50) / 1000;
+      const delta = previous === undefined ? 0 : Math.min(now - previous, 50) / 1000;
+      elapsed += delta;
       previous = now;
+
+      const follow = 1 - Math.exp(-delta / .06);
+      cursor.x += (cursor.targetX - cursor.x) * follow;
+      cursor.y += (cursor.targetY - cursor.y) * follow;
+      const moving = now - cursor.lastMoved < 110;
+      const ease = 1 - Math.exp(-delta / (moving ? .085 : .23));
+      cursor.strength += ((moving ? 1 : 0) - cursor.strength) * ease;
+      if (!moving && cursor.strength < .004) cursor.strength = 0;
+
       if (now - paintedAt >= 30) {
         paint();
         paintedAt = now;
@@ -321,12 +355,20 @@
         cancelAnimationFrame(scheduled);
         scheduled = 0;
         previous = undefined;
+        cursor.strength = 0;
+        releaseCursor();
       }
     }
 
+    hero.addEventListener('pointermove', moveCursor, { passive: true });
+    hero.addEventListener('pointerleave', releaseCursor);
+    hero.addEventListener('pointercancel', releaseCursor);
     canvas.addEventListener('webglcontextlost', () => {
       lost = true;
       setPlaying(false);
+      hero.removeEventListener('pointermove', moveCursor);
+      hero.removeEventListener('pointerleave', releaseCursor);
+      hero.removeEventListener('pointercancel', releaseCursor);
       intro.classList.remove('hero-intro--contour-field');
     });
 
