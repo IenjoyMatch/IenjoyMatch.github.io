@@ -264,9 +264,9 @@
     });
   })();
 </script>
-<link rel="preload" as="style" href="style.css?v=hero-contour-field">
-<link id="portfolio-style" rel="stylesheet" href="style.css?v=hero-contour-field" media="print" onload="this.media='all'">
-<noscript><link rel="stylesheet" href="style.css?v=hero-contour-field"></noscript>
+<link rel="preload" as="style" href="style.css?v=postcard-orbits">
+<link id="portfolio-style" rel="stylesheet" href="style.css?v=postcard-orbits" media="print" onload="this.media='all'">
+<noscript><link rel="stylesheet" href="style.css?v=postcard-orbits"></noscript>
 <script defer src="settings.js?v=20261113-avatarfast1"></script>
 <script defer src="nav.js?v=20261110-menu5"></script>
 <script defer src="glass.js?v=20261110-menu5"></script>
@@ -276,6 +276,7 @@
 <script defer src="wheel.js?v=20261112-lenis1"></script>
 <script defer src="scrollbar.js?v=20261112-scrollbar1"></script>
 <script defer src="hero-intro.js?v=hero-contour-steady"></script>
+<script defer src="footer-orbits.js?v=postcard-orbits"></script>
 </head>
 <body id="top">
 <div class="site-loader" role="status" aria-label="正在加载作品集" data-lenis-prevent>
@@ -391,6 +392,22 @@
 <footer class="site-footer" id="contact" aria-labelledby="footer-title">
   <div class="footer-panel">
     <div class="footer-card">
+      <svg class="footer-orbits" aria-hidden="true" focusable="false">
+        <defs>
+          <path id="footer-orbit-inner"/>
+          <path id="footer-orbit-middle"/>
+          <path id="footer-orbit-outer"/>
+        </defs>
+        <circle class="footer-planet footer-planet--olive" r="6.5">
+          <animateMotion dur="54s" begin="-21s" repeatCount="indefinite"><mpath href="#footer-orbit-inner"/></animateMotion>
+        </circle>
+        <circle class="footer-planet footer-planet--sage" r="8.5">
+          <animateMotion dur="96s" begin="-63s" repeatCount="indefinite"><mpath href="#footer-orbit-middle"/></animateMotion>
+        </circle>
+        <circle class="footer-planet footer-planet--umber" r="7.5">
+          <animateMotion dur="150s" begin="-122s" repeatCount="indefinite"><mpath href="#footer-orbit-outer"/></animateMotion>
+        </circle>
+      </svg>
       <nav class="footer-pages footer-side" aria-label="页脚页面导航">
         <p class="footer-label">探索 / EXPLORE</p>
         <a class="footer-link " href="#work" aria-label="作品"><span class="footer-roll" aria-hidden="true"><span class="footer-roll-current"><i style="--i:0">作</i><i style="--i:1">品</i></span><span class="footer-roll-next"><i style="--i:0">作</i><i style="--i:1">品</i></span></span></a>
