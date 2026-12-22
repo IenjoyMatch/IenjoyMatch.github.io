@@ -39,6 +39,7 @@
     const lastTrack = Math.floor((farthestRadius - firstRadius) / spacing);
     const perimeterCount = Math.max(0, Math.min(tracks.length - coreCount, lastTrack - firstPerimeter + 1));
     const perimeterSpacing = (lastTrack - firstPerimeter) / Math.max(1, perimeterCount - 1);
+    const fadePerRing = 62 / Math.max(coreCount, coreCount + perimeterCount - 1);
 
     tracks.forEach((track, index) => {
       const planet = planets[index];
@@ -59,6 +60,8 @@
       const fits = nearestSide <= nearestCenter;
       planet.style.display = fits ? '' : 'none';
       if (!fits) return;
+      const depth = Math.min(index, Math.max(0, trackNumber - firstTrack));
+      planet.style.setProperty('--footer-planet-strength', `${100 - depth * fadePerRing}%`);
 
       // Start in the visible part of the ring. Outer paths still run a full orbit.
       const fraction = circular ? position.mobile : position.desktop;
