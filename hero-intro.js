@@ -256,9 +256,11 @@
 
       void main() {
         float cursorRadius = min(115.0 * pixelScale, min(resolution.x, resolution.y) * 0.24);
-        vec2 fromCursor = (gl_FragCoord.xy - cursor.xy * resolution) / max(cursorRadius, 1.0);
-        float falloff = 1.0 - smoothstep(0.0, 1.0, length(fromCursor));
-        vec2 pull = fromCursor * falloff * cursor.z * (cursorRadius * 0.24);
+        float cursorDistance = length(gl_FragCoord.xy - cursor.xy * resolution);
+        float t = clamp(cursorDistance / max(cursorRadius, 1.0), 0.0, 1.0);
+        float falloff = 1.0 - t * t * t * (t * (t * 6.0 - 15.0) + 10.0);
+        float pullSize = min(4.2 * pixelScale, cursorRadius * 0.045);
+        vec2 pull = vec2(0.82, -0.57) * (pullSize * falloff * cursor.z);
         vec2 position = (gl_FragCoord.xy - pull - resolution * 0.5) / min(resolution.y, resolution.x * 1.5);
         float phase = seconds * 0.10;
         // Sample consecutive slices through a smoothly warped three-dimensional field.
@@ -300,27 +302,44 @@
     let paintedAt = -Infinity;
     let visible = false;
     let lost = false;
-    const cursor = { x: .5, y: .5, targetX: .5, targetY: .5, strength: 0, lastMoved: -Infinity };
+    const cursor = {
+      x: { value: .5, target: .5, velocity: 0 },
+      y: { value: .5, target: .5, velocity: 0 },
+      strength: 0,
+      inside: false
+    };
+    const followRate = 24;
+
+    function followAxis(axis, delta, decay) {
+      // The closed-form critically damped spring keeps velocity continuous.
+      const error = axis.value - axis.target;
+      const slope = axis.velocity + followRate * error;
+      axis.value = axis.target + (error + slope * delta) * decay;
+      axis.velocity = (axis.velocity - followRate * slope * delta) * decay;
+    }
 
     function moveCursor(event) {
       if (event.pointerType !== 'mouse' || !scheduled) return;
       const box = hero.getBoundingClientRect();
-      cursor.targetX = clamp((event.clientX - box.left) / box.width);
-      cursor.targetY = 1 - clamp((event.clientY - box.top) / box.height);
-      if (cursor.strength < .01) {
-        cursor.x = cursor.targetX;
-        cursor.y = cursor.targetY;
+      if (box.width === 0 || box.height === 0) return;
+      cursor.x.target = clamp((event.clientX - box.left) / box.width);
+      cursor.y.target = 1 - clamp((event.clientY - box.top) / box.height);
+      if (cursor.strength === 0) {
+        cursor.x.value = cursor.x.target;
+        cursor.y.value = cursor.y.target;
+        cursor.x.velocity = 0;
+        cursor.y.velocity = 0;
       }
-      cursor.lastMoved = performance.now();
+      cursor.inside = true;
     }
 
     function releaseCursor() {
-      cursor.lastMoved = -Infinity;
+      cursor.inside = false;
     }
 
     function paint() {
       gl.uniform1f(seconds, elapsed);
-      gl.uniform3f(cursorUniform, cursor.x, cursor.y, cursor.strength);
+      gl.uniform3f(cursorUniform, cursor.x.value, cursor.y.value, cursor.strength);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
       if (!visible) {
         intro.classList.add('hero-intro--contour-field');
@@ -333,15 +352,19 @@
       elapsed += delta;
       previous = now;
 
-      const follow = 1 - Math.exp(-delta / .06);
-      cursor.x += (cursor.targetX - cursor.x) * follow;
-      cursor.y += (cursor.targetY - cursor.y) * follow;
-      const moving = now - cursor.lastMoved < 110;
-      const ease = 1 - Math.exp(-delta / (moving ? .085 : .23));
-      cursor.strength += ((moving ? 1 : 0) - cursor.strength) * ease;
-      if (!moving && cursor.strength < .004) cursor.strength = 0;
+      const decay = Math.exp(-followRate * delta);
+      followAxis(cursor.x, delta, decay);
+      followAxis(cursor.y, delta, decay);
+      const targetStrength = cursor.inside ? 1 : 0;
+      const ease = 1 - Math.exp(-delta / (cursor.inside ? .16 : .26));
+      cursor.strength += (targetStrength - cursor.strength) * ease;
+      const fading = Math.abs(targetStrength - cursor.strength) > .004;
+      if (!fading) cursor.strength = targetStrength;
+      const tracking = cursor.inside && (
+        Math.abs(cursor.x.target - cursor.x.value) + Math.abs(cursor.y.target - cursor.y.value) > .00035
+      );
 
-      if (now - paintedAt >= 30) {
+      if (now - paintedAt >= (fading || tracking ? 14 : 30)) {
         paint();
         paintedAt = now;
       }
@@ -363,12 +386,14 @@
     hero.addEventListener('pointermove', moveCursor, { passive: true });
     hero.addEventListener('pointerleave', releaseCursor);
     hero.addEventListener('pointercancel', releaseCursor);
+    window.addEventListener('blur', releaseCursor);
     canvas.addEventListener('webglcontextlost', () => {
       lost = true;
       setPlaying(false);
       hero.removeEventListener('pointermove', moveCursor);
       hero.removeEventListener('pointerleave', releaseCursor);
       hero.removeEventListener('pointercancel', releaseCursor);
+      window.removeEventListener('blur', releaseCursor);
       intro.classList.remove('hero-intro--contour-field');
     });
 
