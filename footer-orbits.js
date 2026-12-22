@@ -4,6 +4,16 @@
 
   const card = scene.closest('.footer-card');
   const tracks = scene.querySelectorAll('defs path');
+  const planets = scene.querySelectorAll('.footer-planet');
+  const startingPositions = [
+    { side: -1, down: true, desktop: .49, mobile: .44 },
+    { side: -1, desktop: .65, mobile: .12 },
+    { side: 1, desktop: .46, mobile: .17 },
+    { side: -1, desktop: .49, mobile: .42 },
+    { side: 1, desktop: .17, mobile: .42 },
+    { side: -1, desktop: .55, mobile: .42 },
+    { side: 1, desktop: .46, mobile: .42 },
+  ];
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
   let inView = false;
 
@@ -19,15 +29,42 @@
     const circular = style.getPropertyValue('--footer-track-shape').trim() === 'circle';
     // The gradient's farthest-corner ellipse has the same aspect ratio as its farthest sides.
     const aspect = circular ? 1 : Math.max(centerY, height - centerY) / centerX;
-    const start = !circular && width >= 1020 ? 1 : 0;
-    const last = circular && centerY < firstRadius + spacing * 2 + 16 ? 1 : 3;
-    const initialAngles = circular ? [0, width >= 340 ? -.2 : 0, 0] : [0, 0, .56];
+    const firstTrack = !circular && width >= 1020 ? 1 : 0;
+    const coreCount = 3;
+    const firstPerimeter = firstTrack + coreCount;
+    const inset = circular ? 21 : 32;
+    const horizontalRoom = centerX - inset;
+    const topRoom = centerY - inset;
+    const farthestRadius = Math.hypot(horizontalRoom, topRoom / aspect);
+    const lastTrack = Math.floor((farthestRadius - firstRadius) / spacing);
+    const perimeterCount = Math.max(0, Math.min(tracks.length - coreCount, lastTrack - firstPerimeter + 1));
+    const perimeterSpacing = (lastTrack - firstPerimeter) / Math.max(1, perimeterCount - 1);
 
     tracks.forEach((track, index) => {
-      const rx = firstRadius + Math.min(start + index, last) * spacing;
+      const planet = planets[index];
+      const perimeterSlot = index - coreCount;
+      if (perimeterSlot >= perimeterCount) {
+        planet.style.display = 'none';
+        return;
+      }
+      const trackNumber = perimeterSlot < 0
+        ? Math.min(firstTrack + index, Math.max(0, lastTrack))
+        : firstPerimeter + Math.round(perimeterSlot * perimeterSpacing);
+      const rx = firstRadius + trackNumber * spacing;
       const ry = rx * aspect;
-      const dx = rx * Math.cos(initialAngles[index]);
-      const dy = ry * Math.sin(initialAngles[index]);
+      const position = startingPositions[index];
+      const verticalRoom = position.down ? height - centerY - inset : topRoom;
+      const nearestSide = Math.acos(Math.min(1, horizontalRoom / rx));
+      const nearestCenter = Math.asin(Math.min(1, verticalRoom / ry));
+      const fits = nearestSide <= nearestCenter;
+      planet.style.display = fits ? '' : 'none';
+      if (!fits) return;
+
+      // Start in the visible part of the ring. Outer paths still run a full orbit.
+      const fraction = circular ? position.mobile : position.desktop;
+      const angle = nearestSide + (nearestCenter - nearestSide) * fraction;
+      const dx = position.side * rx * Math.cos(angle);
+      const dy = (position.down ? 1 : -1) * ry * Math.sin(angle);
       const from = `${centerX + dx} ${centerY + dy}`;
       const across = `${centerX - dx} ${centerY - dy}`;
       track.setAttribute('d', `M ${from} A ${rx} ${ry} 0 1 1 ${across} A ${rx} ${ry} 0 1 1 ${from}`);

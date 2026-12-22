@@ -264,9 +264,9 @@
     });
   })();
 </script>
-<link rel="preload" as="style" href="style.css?v=postcard-orbits">
-<link id="portfolio-style" rel="stylesheet" href="style.css?v=postcard-orbits" media="print" onload="this.media='all'">
-<noscript><link rel="stylesheet" href="style.css?v=postcard-orbits"></noscript>
+<link rel="preload" as="style" href="style.css?v=footer-outer-orbits">
+<link id="portfolio-style" rel="stylesheet" href="style.css?v=footer-outer-orbits" media="print" onload="this.media='all'">
+<noscript><link rel="stylesheet" href="style.css?v=footer-outer-orbits"></noscript>
 <script defer src="settings.js?v=20261113-avatarfast1"></script>
 <script defer src="nav.js?v=20261110-menu5"></script>
 <script defer src="glass.js?v=20261110-menu5"></script>
@@ -276,7 +276,7 @@
 <script defer src="wheel.js?v=20261112-lenis1"></script>
 <script defer src="scrollbar.js?v=20261112-scrollbar1"></script>
 <script defer src="hero-intro.js?v=hero-contour-steady"></script>
-<script defer src="footer-orbits.js?v=postcard-orbits"></script>
+<script defer src="footer-orbits.js?v=footer-outer-orbits"></script>
 </head>
 <body id="top">
 <div class="site-loader" role="status" aria-label="正在加载作品集" data-lenis-prevent>
@@ -397,15 +397,31 @@
           <path id="footer-orbit-inner"/>
           <path id="footer-orbit-middle"/>
           <path id="footer-orbit-outer"/>
+          <path id="footer-orbit-perimeter-1"/>
+          <path id="footer-orbit-perimeter-2"/>
+          <path id="footer-orbit-perimeter-3"/>
+          <path id="footer-orbit-perimeter-4"/>
         </defs>
-        <circle class="footer-planet footer-planet--olive" r="6.5">
-          <animateMotion dur="54s" begin="-21s" repeatCount="indefinite"><mpath href="#footer-orbit-inner"/></animateMotion>
+        <circle class="footer-planet footer-planet--olive" r="12">
+          <animateMotion dur="54s" repeatCount="indefinite"><mpath href="#footer-orbit-inner"/></animateMotion>
         </circle>
-        <circle class="footer-planet footer-planet--sage" r="8.5">
-          <animateMotion dur="96s" begin="-63s" repeatCount="indefinite"><mpath href="#footer-orbit-middle"/></animateMotion>
+        <circle class="footer-planet footer-planet--sage footer-planet--large" r="18">
+          <animateMotion dur="96s" repeatCount="indefinite"><mpath href="#footer-orbit-middle"/></animateMotion>
         </circle>
-        <circle class="footer-planet footer-planet--umber" r="7.5">
-          <animateMotion dur="150s" begin="-122s" repeatCount="indefinite"><mpath href="#footer-orbit-outer"/></animateMotion>
+        <circle class="footer-planet footer-planet--umber footer-planet--medium" r="15">
+          <animateMotion dur="150s" repeatCount="indefinite"><mpath href="#footer-orbit-outer"/></animateMotion>
+        </circle>
+        <circle class="footer-planet footer-planet--sage" r="12">
+          <animateMotion dur="190s" repeatCount="indefinite"><mpath href="#footer-orbit-perimeter-1"/></animateMotion>
+        </circle>
+        <circle class="footer-planet footer-planet--olive footer-planet--medium" r="15">
+          <animateMotion dur="225s" repeatCount="indefinite"><mpath href="#footer-orbit-perimeter-2"/></animateMotion>
+        </circle>
+        <circle class="footer-planet footer-planet--umber" r="12">
+          <animateMotion dur="260s" repeatCount="indefinite"><mpath href="#footer-orbit-perimeter-3"/></animateMotion>
+        </circle>
+        <circle class="footer-planet footer-planet--sage footer-planet--medium" r="15">
+          <animateMotion dur="300s" repeatCount="indefinite"><mpath href="#footer-orbit-perimeter-4"/></animateMotion>
         </circle>
       </svg>
       <nav class="footer-pages footer-side" aria-label="页脚页面导航">
