@@ -19,6 +19,7 @@
   const viewport = window.visualViewport;
   let active = false;
   let skyMoving = true;
+  let contourField;
   let request = 0;
   let geometry;
   let lastProgress = -1;
@@ -102,6 +103,7 @@
   }
 
   function setSkyMotion(moving) {
+    contourField?.setPlaying(moving);
     if (moving === skyMoving) return;
     skyMoving = moving;
     if (moving) intro.unpauseAnimations();
@@ -119,6 +121,10 @@
     const { width, height } = hero.getBoundingClientRect();
     const diameter = target.getBoundingClientRect().width;
     layoutSky(width, height);
+    if (active && width > 0 && height > 0) {
+      if (contourField === undefined) contourField = createContourField();
+      contourField?.resize(width, height);
+    }
     geometry = {
       width,
       height,
@@ -187,6 +193,158 @@
     geometry = null;
     lastProgress = -1;
     render();
+  }
+
+  function createContourField() {
+    const canvas = intro.querySelector('.hero-intro__contour-canvas');
+    const gl = canvas?.getContext('webgl2', {
+      alpha: true,
+      antialias: false,
+      depth: false,
+      premultipliedAlpha: false,
+      powerPreference: 'low-power'
+    });
+    if (!gl) return null;
+
+    function compile(type, source) {
+      const shader = gl.createShader(type);
+      gl.shaderSource(shader, source);
+      gl.compileShader(shader);
+      if (gl.getShaderParameter(shader, gl.COMPILE_STATUS)) return shader;
+      gl.deleteShader(shader);
+      return null;
+    }
+
+    const vertex = compile(gl.VERTEX_SHADER, `#version 300 es
+      void main() {
+        vec2 point = vec2(gl_VertexID == 1 ? 3.0 : -1.0, gl_VertexID == 2 ? 3.0 : -1.0);
+        gl_Position = vec4(point, 0.0, 1.0);
+      }
+    `);
+    const fragment = compile(gl.FRAGMENT_SHADER, `#version 300 es
+      precision highp float;
+      precision highp int;
+      uniform vec2 resolution;
+      uniform float pixelScale;
+      uniform float seconds;
+      out vec4 color;
+
+      float gradientAt(ivec3 cell, vec3 offset) {
+        uint key = uint(cell.x) * 1597334677u ^ uint(cell.y) * 3812015801u ^ uint(cell.z) * 2798796415u;
+        key = (key ^ (key >> 16u)) * 2246822519u;
+        key ^= key >> 13u;
+        vec3 gradient = vec3(float(key & 1u), float((key >> 1u) & 1u), float((key >> 2u) & 1u)) * 2.0 - 1.0;
+        gradient[int((key >> 3u) % 3u)] = 0.0;
+        return dot(gradient, offset) * 0.7071;
+      }
+
+      float fieldAt(vec3 point) {
+        ivec3 cell = ivec3(floor(point));
+        vec3 f = fract(point);
+        vec3 weight = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);
+        float a = mix(gradientAt(cell, f),
+          gradientAt(cell + ivec3(1, 0, 0), f - vec3(1, 0, 0)), weight.x);
+        float b = mix(gradientAt(cell + ivec3(0, 1, 0), f - vec3(0, 1, 0)),
+          gradientAt(cell + ivec3(1, 1, 0), f - vec3(1, 1, 0)), weight.x);
+        float c = mix(gradientAt(cell + ivec3(0, 0, 1), f - vec3(0, 0, 1)),
+          gradientAt(cell + ivec3(1, 0, 1), f - vec3(1, 0, 1)), weight.x);
+        float d = mix(gradientAt(cell + ivec3(0, 1, 1), f - vec3(0, 1, 1)),
+          gradientAt(cell + ivec3(1, 1, 1), f - vec3(1, 1, 1)), weight.x);
+        return mix(mix(a, b, weight.y), mix(c, d, weight.y), weight.z);
+      }
+
+      void main() {
+        vec2 position = (gl_FragCoord.xy - resolution * 0.5) / min(resolution.y, resolution.x * 1.5);
+        float phase = seconds * 0.10;
+        // Sample consecutive slices through a smoothly warped three-dimensional field.
+        float bend = fieldAt(vec3(position + vec2(12.7, 8.2), 2.7 + phase * 0.13));
+        vec2 terrain = position * 1.58 + bend * vec2(0.49, 0.36) + vec2(5.3, 11.7);
+        float bands = (0.5 + fieldAt(vec3(terrain, 7.43 + phase))) * 5.8;
+        float distanceToLine = abs(fract(bands + 0.5) - 0.5);
+        float changePerPixel = max(length(vec2(dFdx(bands), dFdy(bands))), 0.0001);
+        float coverage = 1.0 - smoothstep(0.16 * pixelScale, 0.43 * pixelScale + 0.50,
+          distanceToLine / changePerPixel);
+        color = vec4(0.72, 0.69, 0.62, coverage * 0.55);
+      }
+    `);
+    if (!vertex || !fragment) {
+      if (vertex) gl.deleteShader(vertex);
+      if (fragment) gl.deleteShader(fragment);
+      return null;
+    }
+
+    const program = gl.createProgram();
+    gl.attachShader(program, vertex);
+    gl.attachShader(program, fragment);
+    gl.linkProgram(program);
+    gl.deleteShader(vertex);
+    gl.deleteShader(fragment);
+    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
+      gl.deleteProgram(program);
+      return null;
+    }
+    gl.useProgram(program);
+    const resolution = gl.getUniformLocation(program, 'resolution');
+    const pixelScale = gl.getUniformLocation(program, 'pixelScale');
+    const seconds = gl.getUniformLocation(program, 'seconds');
+
+    let scheduled = 0;
+    let elapsed = 0;
+    let previous;
+    let paintedAt = -Infinity;
+    let visible = false;
+    let lost = false;
+
+    function paint() {
+      gl.uniform1f(seconds, elapsed);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+      if (!visible) {
+        intro.classList.add('hero-intro--contour-field');
+        visible = true;
+      }
+    }
+
+    function tick(now) {
+      if (previous !== undefined) elapsed += Math.min(now - previous, 50) / 1000;
+      previous = now;
+      if (now - paintedAt >= 30) {
+        paint();
+        paintedAt = now;
+      }
+      scheduled = requestAnimationFrame(tick);
+    }
+
+    function setPlaying(playing) {
+      if (playing && !lost) {
+        if (!scheduled) scheduled = requestAnimationFrame(tick);
+      } else {
+        cancelAnimationFrame(scheduled);
+        scheduled = 0;
+        previous = undefined;
+      }
+    }
+
+    canvas.addEventListener('webglcontextlost', () => {
+      lost = true;
+      setPlaying(false);
+      intro.classList.remove('hero-intro--contour-field');
+    });
+
+    return {
+      resize(width, height) {
+        if (lost) return;
+        const ratio = Math.min(devicePixelRatio || 1, 1.35, 1600 / width, 1050 / height);
+        const w = Math.max(1, Math.round(width * ratio));
+        const h = Math.max(1, Math.round(height * ratio));
+        if (canvas.width !== w) canvas.width = w;
+        if (canvas.height !== h) canvas.height = h;
+        gl.viewport(0, 0, w, h);
+        gl.uniform2f(resolution, w, h);
+        gl.uniform1f(pixelScale, ratio);
+        paint();
+      },
+      setPlaying
+    };
   }
 
   window.addEventListener('scroll', () => { if (active) schedule(); }, { passive: true });
