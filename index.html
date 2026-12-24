@@ -109,8 +109,8 @@
       if (!wave || !gold) return false;
       fillLevel = level;
       goldOpacity = opacity;
-      const y = 887 - level * 695;
-      const x = Math.sin(now / 210) * 25;
+      const y = 887 - level * 704;
+      const x = Math.sin(now / 210) * 38;
       wave.setAttribute('transform', 'translate(' + x + ' ' + y + ')');
       gold.setAttribute('opacity', opacity);
       return true;
@@ -267,9 +267,9 @@
     });
   })();
 </script>
-<link rel="preload" as="style" href="style.css?v=footer-orbit-shading">
-<link id="portfolio-style" rel="stylesheet" href="style.css?v=footer-orbit-shading" media="print" onload="this.media='all'">
-<noscript><link rel="stylesheet" href="style.css?v=footer-orbit-shading"></noscript>
+<link rel="preload" as="style" href="style.css?v=footer-planet-sizes">
+<link id="portfolio-style" rel="stylesheet" href="style.css?v=footer-planet-sizes" media="print" onload="this.media='all'">
+<noscript><link rel="stylesheet" href="style.css?v=footer-planet-sizes"></noscript>
 <script defer src="settings.js?v=20261113-avatarfast1"></script>
 <script defer src="nav.js?v=20261110-menu5"></script>
 <script defer src="glass.js?v=20261110-menu5"></script>
@@ -301,7 +301,7 @@
         <feComposite in2="SourceGraphic" operator="in"/>
       </filter>
       <clipPath id="site-loader-fill" clipPathUnits="userSpaceOnUse">
-        <path id="site-loader-wave" d="M95 0C135 12 171 11 208 0S345-18 408 0 545 18 608 0 744-18 807 0 944 18 1005 0V900H95Z" transform="translate(0 887)"/>
+        <path id="site-loader-wave" d="M95 0C135 20 171 19 208 0S345-30 408 0 545 30 608 0 744-30 807 0 944 30 1005 0V900H95Z" transform="translate(0 887)"/>
       </clipPath>
     </defs>
     <!-- The bird's alpha contour is available with the first HTML paint. -->
@@ -445,25 +445,25 @@
           <path id="footer-orbit-perimeter-3"/>
           <path id="footer-orbit-perimeter-4"/>
         </defs>
-        <circle class="footer-planet footer-planet--olive" r="12">
+        <circle class="footer-planet footer-planet--olive" r="11">
           <animateMotion dur="54s" repeatCount="indefinite"><mpath href="#footer-orbit-inner"/></animateMotion>
         </circle>
-        <circle class="footer-planet footer-planet--sage footer-planet--large" r="18">
+        <circle class="footer-planet footer-planet--sage footer-planet--large" r="24">
           <animateMotion dur="96s" repeatCount="indefinite"><mpath href="#footer-orbit-middle"/></animateMotion>
         </circle>
-        <circle class="footer-planet footer-planet--umber footer-planet--medium" r="15">
+        <circle class="footer-planet footer-planet--umber footer-planet--medium" r="17">
           <animateMotion dur="150s" repeatCount="indefinite"><mpath href="#footer-orbit-outer"/></animateMotion>
         </circle>
-        <circle class="footer-planet footer-planet--sage" r="12">
+        <circle class="footer-planet footer-planet--sage" r="11">
           <animateMotion dur="190s" repeatCount="indefinite"><mpath href="#footer-orbit-perimeter-1"/></animateMotion>
         </circle>
-        <circle class="footer-planet footer-planet--olive footer-planet--medium" r="15">
+        <circle class="footer-planet footer-planet--olive footer-planet--large" r="24">
           <animateMotion dur="225s" repeatCount="indefinite"><mpath href="#footer-orbit-perimeter-2"/></animateMotion>
         </circle>
-        <circle class="footer-planet footer-planet--umber" r="12">
+        <circle class="footer-planet footer-planet--umber" r="11">
           <animateMotion dur="260s" repeatCount="indefinite"><mpath href="#footer-orbit-perimeter-3"/></animateMotion>
         </circle>
-        <circle class="footer-planet footer-planet--sage footer-planet--medium" r="15">
+        <circle class="footer-planet footer-planet--sage footer-planet--medium" r="17">
           <animateMotion dur="300s" repeatCount="indefinite"><mpath href="#footer-orbit-perimeter-4"/></animateMotion>
         </circle>
       </svg>

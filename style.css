@@ -281,8 +281,8 @@ html.footer-bird-loading .footer-bird{visibility:hidden}
   .footer-card{--footer-track-shape:circle;--footer-track-y:68%}
   .footer-card::before{background:radial-gradient(circle at 50% var(--footer-track-y),rgba(246,233,78,.11),transparent 52%),var(--footer-tracks)}
   .footer-planet{r:6.5px}
-  .footer-planet--medium{r:8px}
-  .footer-planet--large{r:9.5px}
+  .footer-planet--medium{r:9px}
+  .footer-planet--large{r:12.5px}
   .footer-card::after{inset:9px;border-radius:19px}
   .footer-center{grid-column:1/-1;grid-row:2;padding:2px 0 0}
   .footer-eyebrow{font-size:9px}
