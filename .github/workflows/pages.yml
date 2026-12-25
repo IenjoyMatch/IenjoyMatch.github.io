@@ -1,0 +1,53 @@
+name: Build and deploy portfolio
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: github-pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: github.repository == 'IenjoyMatch/IenjoyMatch.github.io'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out readable source
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Set up Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Install build tools
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Minify and obfuscate the publishing copy
+        run: npm run build:pages -- .
+      - name: Check that the source files are unchanged
+        run: git diff --exit-code -- .
+      - name: Upload generated site
+        uses: actions/upload-pages-artifact@v4
+        with:
+          path: .pages-build
+          include-hidden-files: true
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Publish the generated site
+        id: deployment
+        uses: actions/deploy-pages@v4
