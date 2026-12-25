@@ -32,6 +32,8 @@ jobs:
         run: npm run build:pages -- .
       - name: Check that the source files are unchanged
         run: git diff --exit-code -- .
+      - name: Compare the rendered layout with the readable source
+        run: npm run verify:pages
       - name: Upload generated site
         uses: actions/upload-pages-artifact@v4
         with:

@@ -4,8 +4,6 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
-import CleanCSS from 'clean-css';
-import { minify as minifyHtml } from 'html-minifier-terser';
 import JavaScriptObfuscator from 'javascript-obfuscator';
 import { parse as parseHtml } from 'parse5';
 import { minify as minifyJavaScript } from 'terser';
@@ -25,7 +23,6 @@ if (await fs.realpath(sourceDir) !== sourceDir || !existsSync(path.join(sourceDi
 }
 
 const buildFiles = new Set(['node_modules', 'scripts', 'package.json', 'package-lock.json', 'dist']);
-const cssOptions = { level: 1, rebase: false };
 
 function hash(content) {
   return createHash('sha256').update(content).digest('hex');
@@ -150,15 +147,9 @@ async function transformHtml(source, name, versions) {
     source = source.slice(0, startOffset) + value + source.slice(endOffset);
   }
 
-  return minifyHtml(source, {
-    collapseWhitespace: true,
-    conservativeCollapse: true,
-    removeComments: true,
-    caseSensitive: true,
-    keepClosingSlash: true,
-    minifyCSS: cssOptions,
-    minifyJS: false
-  });
+  // Preserve the document's whitespace, SVG markup and inline styles exactly.
+  // Only JavaScript bodies and cache-busting asset URLs have been replaced.
+  return source;
 }
 
 const existingOutput = await fs.lstat(outputDir).catch(error => {
@@ -197,11 +188,10 @@ for (const name of sourceFiles) {
   let published = original;
   if (/\.(js|mjs)$/i.test(name) && !/\.min\.js$/i.test(name)) {
     published = Buffer.from(await obfuscateJavaScript(original.toString('utf8'), name, name.endsWith('.mjs')));
-  } else if (/\.css$/i.test(name)) {
-    const result = new CleanCSS(cssOptions).minify(original.toString('utf8'));
-    if (result.errors.length) throw new Error(`${name}: ${result.errors.join('\n')}`);
-    published = Buffer.from(result.styles);
   }
+
+  // Stylesheets stay byte-for-byte identical to the editable source. Rewriting
+  // CSS can change the scope of media queries or discard custom properties.
 
   if (published !== original) {
     await fs.writeFile(destination, published);
