@@ -125,8 +125,8 @@
 
       const padding = Math.max(1, fontSize * .018);
       const verticalPadding = Math.min(padding, 1.25);
-      const duration = 600;
-      const stagger = 150;
+      const duration = 450;
+      const stagger = 110;
       const covers = [];
       const completions = [];
       const clip = document.createElementNS(svgNamespace, 'clipPath');
@@ -184,7 +184,7 @@
           { transform: 'scaleX(0)' },
         ], {
           duration,
-          delay: delay + 300,
+          delay: delay + duration / 2,
           easing: 'cubic-bezier(.645,.045,.355,1)',
           fill: 'both',
         });
