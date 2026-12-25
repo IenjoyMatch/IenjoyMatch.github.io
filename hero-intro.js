@@ -14,6 +14,7 @@
   const system = intro.querySelector('.hero-intro__system');
   const orbitClearance = intro.querySelector('.hero-intro__orbit-clearance');
   const clearance = intro.querySelector('.hero-intro__clearance');
+  const titleTracks = hero.querySelectorAll('.hero-title__track');
 
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
   const viewport = window.visualViewport;
@@ -110,6 +111,27 @@
     else intro.pauseAnimations();
   }
 
+  // Both halves contain the same whole number of phrases and cover the viewport.
+  function fillTitleTracks() {
+    for (const track of titleTracks) {
+      const groups = track.querySelectorAll('.hero-title__group');
+      const phrase = groups[0]?.firstElementChild;
+      const width = track.parentElement.clientWidth;
+      const phraseWidth = phrase?.getBoundingClientRect().width;
+      if (!width || !phraseWidth) continue;
+
+      const copies = Math.ceil((width + 1) / phraseWidth);
+      for (const group of groups) {
+        while (group.children.length < copies) group.append(phrase.cloneNode(true));
+        while (group.children.length > copies) group.lastElementChild.remove();
+      }
+
+      const groupWidth = groups[0].getBoundingClientRect().width;
+      const viewportPeriod = width <= 700 ? 20 : 25;
+      track.style.setProperty('--hero-title-period', `${groupWidth / width * viewportPeriod}s`);
+    }
+  }
+
   function measure() {
     // Mobile toolbars can cover part of the layout viewport. Center the whole
     // composition in the visible space below the site navigation.
@@ -120,6 +142,7 @@
 
     const { width, height } = hero.getBoundingClientRect();
     const diameter = target.getBoundingClientRect().width;
+    fillTitleTracks();
     layoutSky(width, height);
     if (active && width > 0 && height > 0) {
       if (contourField === undefined) contourField = createContourField();
@@ -416,7 +439,10 @@
 
   window.addEventListener('scroll', () => { if (active) schedule(); }, { passive: true });
   window.addEventListener('resize', resize, { passive: true });
-  window.addEventListener('load', resize, { once: true });
+  window.addEventListener('load', () => {
+    resize();
+    document.fonts?.ready.then(resize);
+  }, { once: true });
   window.addEventListener('pageshow', resize);
   document.addEventListener('visibilitychange', schedule);
   if (viewport) viewport.addEventListener('resize', resize, { passive: true });

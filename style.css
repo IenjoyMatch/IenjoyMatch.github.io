@@ -508,13 +508,18 @@ html.is-dragging-page-scrollbar,html.is-dragging-page-scrollbar *{cursor:grabbin
 
 .hero-title__track {
   display: flex;
-  width: 200%;
-  animation: hero-title-scroll 25s linear infinite;
+  width: max-content;
+  animation: hero-title-scroll var(--hero-title-period, 25s) linear infinite;
 }
 
-.hero-title__track > span {
-  flex: 0 0 50%;
-  text-align: center;
+.hero-title__group {
+  display: flex;
+  flex: none;
+}
+
+.hero-title__group > span {
+  flex: none;
+  padding-inline-end: .36em;
 }
 
 .hero-title--ideas .hero-title__track { animation-direction: reverse; }
@@ -607,9 +612,33 @@ html.is-dragging-page-scrollbar,html.is-dragging-page-scrollbar *{cursor:grabbin
     top: calc(50% + var(--hero-title-offset));
     font-size: clamp(24px, 8.1vw, 52px);
   }
-  .hero-title__track { animation-duration: 20s; }
+  .hero-title__track { animation-duration: var(--hero-title-period, 20s); }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .hero-title__track { animation: none; }
+}
+
+/* Opaque bands uncover each rendered line on its first entrance. */
+:root { --text-reveal-color: #3b3c38; }
+html[data-theme="dark"], .footer-card { --text-reveal-color: #e9e7bd; }
+[data-text-reveal="pending"] { opacity: 0; }
+.text-reveal-positioned { position: relative; }
+[data-text-reveal="playing"] > span.text-reveal-cover {
+  position: absolute;
+  display: block;
+  box-sizing: border-box;
+  z-index: 2;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: var(--text-reveal-color);
+  transform-origin: right center;
+  pointer-events: none;
+  user-select: none;
+}
+@media (prefers-reduced-motion: reduce), print {
+  [data-text-reveal="pending"] { opacity: 1; }
+  [data-text-reveal="playing"] { clip-path: none !important; }
+  [data-text-reveal="playing"] > span.text-reveal-cover { display: none; }
 }
