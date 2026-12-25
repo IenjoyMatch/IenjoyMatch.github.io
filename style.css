@@ -433,19 +433,32 @@ html[data-material="off"] header.nav::before{-webkit-backdrop-filter:none;backdr
 @keyframes portrait-glass-soft-breathe{0%,100%{opacity:.72}45%{opacity:1}}
 @media(prefers-reduced-motion:reduce){.portrait-glass{animation:none}}
 
-/* The desktop scrollbar floats above the page; its wider invisible track is draggable. */
+/* Blend the passive desktop scroll indicator with the page beneath it. */
 html.has-page-scrollbar{scrollbar-width:none;-ms-overflow-style:none}
 html.has-page-scrollbar::-webkit-scrollbar{width:0;height:0}
 .page-scrollbar[hidden]{display:none}
-.page-scrollbar{position:fixed;z-index:50;top:0;right:0;bottom:0;width:16px;cursor:pointer;touch-action:none;user-select:none;outline:none}
-.page-scrollbar-thumb{position:absolute;top:0;right:0;width:6px;min-height:48px;border-radius:999px;background:rgba(32,37,33,.68);transition:width .18s ease,background-color .18s ease;pointer-events:none}
-.page-scrollbar:hover .page-scrollbar-thumb,.page-scrollbar:focus-visible .page-scrollbar-thumb,.page-scrollbar.is-dragging .page-scrollbar-thumb{width:8px;background:rgba(32,37,33,.9)}
-html[data-theme="dark"] .page-scrollbar-thumb{background:rgba(246,248,244,.7)}
-html[data-theme="dark"] .page-scrollbar:hover .page-scrollbar-thumb,html[data-theme="dark"] .page-scrollbar:focus-visible .page-scrollbar-thumb,html[data-theme="dark"] .page-scrollbar.is-dragging .page-scrollbar-thumb{background:rgba(246,248,244,.95)}
-html[data-theme="dark"] .page-scrollbar.is-over-gold .page-scrollbar-thumb{background:rgba(32,37,33,.68)}
-html[data-theme="dark"] .page-scrollbar.is-over-gold:hover .page-scrollbar-thumb,html[data-theme="dark"] .page-scrollbar.is-over-gold:focus-visible .page-scrollbar-thumb,html[data-theme="dark"] .page-scrollbar.is-over-gold.is-dragging .page-scrollbar-thumb{background:rgba(32,37,33,.9)}
-html.is-dragging-page-scrollbar,html.is-dragging-page-scrollbar *{cursor:grabbing!important;user-select:none!important}
-@media(prefers-reduced-motion:reduce){.page-scrollbar-thumb{transition:none}}
+.page-scrollbar{
+  position:fixed;
+  z-index:50;
+  inset:0 0 0 auto;
+  width:6px;
+  mix-blend-mode:difference;
+  opacity:0;
+  pointer-events:none;
+  transition:opacity .5s ease;
+}
+.page-scrollbar.is-visible{opacity:1}
+.page-scrollbar-thumb{
+  position:absolute;
+  top:0;
+  right:0;
+  width:100%;
+  min-height:48px;
+  border-radius:999px;
+  background:rgba(255,255,255,.75);
+  pointer-events:none;
+}
+@media(prefers-reduced-motion:reduce){.page-scrollbar{transition:none}}
 
 /* The centered portrait follows scroll while the two titles loop. */
 .hero-scroll {

@@ -170,8 +170,41 @@ async function moveTo(pages, scrollY) {
   }));
 }
 
+async function testScrollIndicator(page, label) {
+  await page.bringToFront();
+  const indicator = page.locator('#page-scrollbar');
+  assert(await indicator.evaluate(element => {
+    const style = getComputedStyle(element);
+    return !element.hidden && style.pointerEvents === 'none' && style.mixBlendMode === 'difference' &&
+      element.tabIndex === -1 && element.getAttribute('aria-hidden') === 'true';
+  }), `${label} passive scroll indicator with difference blending`);
+
+  const position = await page.evaluate(() => Math.round((document.documentElement.scrollHeight - innerHeight) * .3));
+  await moveTo([page], position);
+  await page.waitForFunction(() => document.querySelector('#page-scrollbar').classList.contains('is-visible'));
+  const thumb = await page.locator('.page-scrollbar-thumb').boundingBox();
+  const x = thumb.x + thumb.width / 2;
+  const y = thumb.y + thumb.height / 2;
+  assert(await page.evaluate(({ x, y }) => !document.elementFromPoint(x, y)?.closest('#page-scrollbar'), { x, y }),
+    `${label} pointer can pass through the indicator`);
+
+  const before = await page.evaluate(() => window.scrollY);
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x, Math.min(page.viewportSize().height - 20, y + 120), { steps: 5 });
+  await page.mouse.up();
+  await page.mouse.click(x, Math.min(page.viewportSize().height - 10, thumb.y + thumb.height + 100));
+  await settle(page);
+  assert(Math.abs(await page.evaluate(() => window.scrollY) - before) <= 1, `${label} pointer drag and track click leave the scroll position alone`);
+
+  await page.mouse.wheel(0, 300);
+  await page.waitForFunction(previous => window.scrollY > previous + 100, before);
+  await page.waitForFunction(() => !document.querySelector('#page-scrollbar').classList.contains('is-visible'), null, { timeout: 5000 });
+}
+
 async function testPhone(pages, label) {
   for (const page of pages) {
+    assert(await page.locator('#page-scrollbar').evaluate(element => element.hidden), `${label} native touch scrolling`);
     const trigger = page.locator('.menu-trigger');
     await trigger.click();
     assert.equal(await trigger.getAttribute('aria-expanded'), 'true', `${label} open menu`);
@@ -228,6 +261,10 @@ try {
       for (const [section, scrollY] of stops) {
         await moveTo([reference, published], scrollY);
         await compareLayout(reference, published, `${label} ${section}`);
+      }
+      if (width === 1512) {
+        await testScrollIndicator(reference, `${label} readable source`);
+        await testScrollIndicator(published, `${label} publishing copy`);
       }
       if (phone) await testPhone([reference, published], label);
       assert.deepEqual(errors, [], `${label} browser and resource errors`);
