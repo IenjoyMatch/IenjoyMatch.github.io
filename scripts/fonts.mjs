@@ -8,6 +8,7 @@ import subsetFont from 'subset-font';
 
 const ROOT = fileURLToPath(new URL('../', import.meta.url));
 const manifest = JSON.parse(await fs.readFile(new URL('./misans-vf.json', import.meta.url), 'utf8'));
+const l3Manifest = JSON.parse(await fs.readFile(new URL('./misans-l3.json', import.meta.url), 'utf8'));
 const PRIMARY = 'assets/fonts/misans-vf';
 const SUPPLEMENT = 'assets/fonts/supplement';
 const PLAN_GOTHIC_REV = '51485203670f18b6f5fa40913ffcde55027ddcb1';
@@ -175,10 +176,60 @@ async function loadPlanGothic(entry) {
   throw new Error(`Unable to retrieve the rare-character font ${entry.file}: ${lastError.message}`);
 }
 
+async function loadOfficialL3(face) {
+  const url = new URL(face.url);
+  if (url.origin !== 'https://cdn-file.hyperos.mi.com' ||
+      !/^\/mi-font-service\/misans_l3\/400\/uncommon\.[a-f0-9]+\.\d+\.woff2$/.test(url.pathname)) {
+    throw new Error(`Unexpected MiSans L3 URL: ${face.url}`);
+  }
+  const name = path.basename(url.pathname);
+  const cache = path.join(ROOT, 'node_modules', '.cache', 'portfolio-fonts', name);
+  let data = await fs.readFile(cache).catch(error => {
+    if (error.code !== 'ENOENT') throw error;
+    return null;
+  });
+  if (!data) {
+    let lastError;
+    for (let attempt = 0; attempt < 3; attempt++) {
+      try {
+        const response = await fetch(url, { signal: AbortSignal.timeout(60000) });
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        data = Buffer.from(await response.arrayBuffer());
+        break;
+      } catch (error) {
+        lastError = error;
+      }
+    }
+    if (!data) throw new Error(`Unable to download MiSans L3 ${name}: ${lastError.message}`);
+  }
+  const font = fontkit.create(data);
+  if (font.familyName !== l3Manifest.family) throw new Error(`Unexpected font family in ${name}`);
+  for (const cp of codePoints(face.range)) {
+    if (!font.hasGlyphForCodePoint(cp)) throw new Error(`MiSans L3 ${name} is missing ${rangeFor([cp])}`);
+  }
+  await fs.mkdir(path.dirname(cache), { recursive: true });
+  await fs.writeFile(cache, data);
+  return { data, font };
+}
+
 export async function buildSupplements(points) {
   const missing = new Set(points);
   const files = new Map();
   const rules = [];
+  for (const face of l3Manifest.faces) {
+    if (!missing.size) break;
+    const range = codePoints(face.range);
+    const covered = [...missing].filter(cp => range.has(cp));
+    if (!covered.length) continue;
+    const { data, font } = await loadOfficialL3(face);
+    for (const cp of covered) {
+      if (!font.hasGlyphForCodePoint(cp)) throw new Error(`MiSans L3 is missing ${rangeFor([cp])}`);
+      missing.delete(cp);
+    }
+    const file = `${SUPPLEMENT}/misans-l3-${sha256(data).slice(0, 16)}.woff2`;
+    files.set(file, data);
+    rules.push(faceRule(file, rangeFor(covered)));
+  }
   for (const locale of ['sc', 'tc', 'jp']) {
     if (!missing.size) break;
     let used = false;

@@ -11,6 +11,7 @@ The Bodoni Moda font is licensed under the SIL Open Font License, Version 1.1; s
 
 This website uses the MiSans font, copyright Xiaomi. The original font license is included as MiSans-LICENSE.pdf.
 The published MiSans webfonts are Xiaomi's official, unmodified MiSans VF Unicode-range WOFF2 files from https://cdn-font.hyperos.mi.com/font/css?family=MiSans_VF:VF:Chinese_Simplify,Latin&display=swap.
+When needed, the publishing process also includes Xiaomi's unmodified MiSans L3 Unicode-range WOFF2 files from https://cdn-font.hyperos.mi.com/font/css?family=MiSans_L3:400:Uncommon&display=swap.
 
 When additional characters are needed, the publishing process may include subsets of Noto Sans SC, TC or JP (copyright Adobe, SIL Open Font License 1.1), and of Plangothic (copyright Fitzgerald P. Köeingsegg, SIL Open Font License 1.1). The applicable license files accompany the subsets in assets/fonts/supplement. The full source fonts are available from https://github.com/fontsource/fontsource and https://github.com/Fitzgerald-Porthmouth-Koenigsegg/Plangothic_Project.
 
