@@ -28,7 +28,7 @@ jobs:
           cache: npm
       - name: Install build tools
         run: npm ci --ignore-scripts --no-audit --no-fund
-      - name: Minify and obfuscate the publishing copy
+      - name: Optimize fonts and JavaScript in the publishing copy
         run: npm run build:pages -- .
       - name: Check that the source files are unchanged
         run: git diff --exit-code -- .

@@ -7,6 +7,7 @@ import vm from 'node:vm';
 import JavaScriptObfuscator from 'javascript-obfuscator';
 import { parse as parseHtml } from 'parse5';
 import { minify as minifyJavaScript } from 'terser';
+import { ORIGINAL_FONT, prepareFonts } from './fonts.mjs';
 
 const projectRoot = await fs.realpath(fileURLToPath(new URL('../', import.meta.url)));
 const outputDir = path.join(projectRoot, '.pages-build');
@@ -165,6 +166,7 @@ if (existingOutput) {
 await fs.mkdir(outputDir);
 
 const sourceFiles = await listSourceFiles();
+const fontPlan = await prepareFonts(sourceDir, sourceFiles);
 const sourceHashes = new Map();
 const versions = new Map();
 const htmlFiles = [];
@@ -173,8 +175,12 @@ const sizes = [];
 // All transformation takes place inside the disposable output directory.
 for (const name of sourceFiles) {
   const original = await fs.readFile(path.join(sourceDir, name));
-  sourceHashes.set(name, hash(original));
-  if (name.endsWith('.map')) continue;
+  const digest = hash(original);
+  if (fontPlan.sourceChecks.has(name) && fontPlan.sourceChecks.get(name) !== digest) {
+    throw new Error(`Source changed during font preparation: ${name}`);
+  }
+  sourceHashes.set(name, digest);
+  if (name.endsWith('.map') || name === ORIGINAL_FONT) continue;
 
   const destination = path.join(outputDir, name);
   await fs.mkdir(path.dirname(destination), { recursive: true });
@@ -188,16 +194,24 @@ for (const name of sourceFiles) {
   let published = original;
   if (/\.(js|mjs)$/i.test(name) && !/\.min\.js$/i.test(name)) {
     published = Buffer.from(await obfuscateJavaScript(original.toString('utf8'), name, name.endsWith('.mjs')));
+  } else if (name === 'style.css') {
+    // Replace only the original MiSans font-face with the official webfont ranges.
+    published = Buffer.from(fontPlan.css);
   }
 
-  // Stylesheets stay byte-for-byte identical to the editable source. Rewriting
-  // CSS can change the scope of media queries or discard custom properties.
+  // All layout rules and the remaining stylesheets retain their editable formatting.
 
   if (published !== original) {
     await fs.writeFile(destination, published);
     sizes.push({ file: name, source: original.length, published: published.length });
   }
   if (/\.(js|mjs|css)$/i.test(name)) versions.set(name, hash(published).slice(0, 12));
+}
+
+for (const [name, data] of fontPlan.files) {
+  const destination = path.join(outputDir, name);
+  await fs.mkdir(path.dirname(destination), { recursive: true });
+  await fs.writeFile(destination, data);
 }
 
 for (const name of htmlFiles) {

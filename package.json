@@ -10,9 +10,14 @@
     "node": ">=22"
   },
   "devDependencies": {
+    "@fontsource-variable/noto-sans-jp": "6.0.0",
+    "@fontsource-variable/noto-sans-sc": "6.0.0",
+    "@fontsource-variable/noto-sans-tc": "6.0.0",
+    "fontkit": "2.0.4",
     "javascript-obfuscator": "5.12.2",
     "parse5": "8.1.1",
     "playwright-core": "1.66.1",
+    "subset-font": "2.10.0",
     "terser": "5.51.4"
   }
 }

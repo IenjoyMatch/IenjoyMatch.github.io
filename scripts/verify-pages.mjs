@@ -5,6 +5,7 @@ import http from 'node:http';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright-core';
+import { FONT_BUDGET, ORIGINAL_FONT, PRIMARY_FACE_COUNT, supplementRules } from './fonts.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const sourceDir = existsSync(path.join(root, 'dist', 'index.html')) ? path.join(root, 'dist') : root;
@@ -17,19 +18,37 @@ const mimeTypes = {
   '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.ttf': 'font/ttf', '.woff2': 'font/woff2'
 };
 
-async function serve(directory) {
+async function serve(directory, supplementalCss = '') {
   const resolved = path.resolve(directory);
   const server = http.createServer(async (request, response) => {
     try {
       const pathname = decodeURIComponent(new URL(request.url, 'http://localhost').pathname);
-      const filename = path.resolve(resolved, `.${pathname === '/' ? '/index.html' : pathname}`);
-      if (!filename.startsWith(resolved + path.sep) || !(await fs.stat(filename)).isFile()) {
+      let filename = path.resolve(resolved, `.${pathname === '/' ? '/index.html' : pathname}`);
+      if (supplementalCss && pathname.startsWith('/assets/fonts/supplement/')) {
+        const supplementalRoot = path.resolve(publishedDir, 'assets', 'fonts', 'supplement');
+        filename = path.resolve(publishedDir, `.${pathname}`);
+        if (!filename.startsWith(supplementalRoot + path.sep)) throw new Error('File not found');
+        if (externalUrl && !existsSync(filename)) {
+          const asset = await fetch(new URL(pathname, externalUrl), { signal: AbortSignal.timeout(30000) });
+          if (!asset.ok) throw new Error('Supplemental font not found');
+          response.writeHead(200, { 'Content-Type': mimeTypes[path.extname(filename)] ?? 'application/octet-stream', 'Cache-Control': 'no-store' });
+          response.end(Buffer.from(await asset.arrayBuffer()));
+          return;
+        }
+      } else if (!filename.startsWith(resolved + path.sep)) {
+        throw new Error('File not found');
+      }
+      if (!(await fs.stat(filename)).isFile()) {
         throw new Error('File not found');
       }
       response.writeHead(200, {
         'Content-Type': mimeTypes[path.extname(filename)] ?? 'application/octet-stream',
         'Cache-Control': 'no-store'
       });
+      if (supplementalCss && filename === path.join(resolved, 'style.css')) {
+        response.end((await fs.readFile(filename, 'utf8')) + '\n' + supplementalCss);
+        return;
+      }
       createReadStream(filename).pipe(response);
     } catch {
       response.writeHead(404).end();
@@ -64,6 +83,9 @@ async function settle(page) {
 
 async function load(page, url, errors) {
   page.on('pageerror', error => errors.push(error.message));
+  page.on('console', message => {
+    if (/Failed to decode downloaded font|OTS parsing error/i.test(message.text())) errors.push(message.text());
+  });
   page.on('response', response => {
     if (response.status() >= 400 && new URL(response.url()).origin === new URL(url).origin) {
       errors.push(`${response.status()} ${new URL(response.url()).pathname}`);
@@ -151,16 +173,54 @@ async function compareLayout(reference, published, label) {
 }
 
 async function compareStyleRules(reference, published, label) {
-  const rules = page => page.evaluate(() => Array.from(document.styleSheets, sheet =>
-    Array.from(sheet.cssRules, rule => rule.cssText)));
+  const rules = page => page.evaluate(() => Array.from(document.styleSheets, sheet => {
+    const other = [];
+    const miSans = [];
+    for (const rule of sheet.cssRules) {
+      if (rule.type === CSSRule.FONT_FACE_RULE && rule.style.fontFamily.replace(/['"]/g, '').trim() === 'MiSans') {
+        miSans.push({ src: rule.style.getPropertyValue('src'), range: rule.style.getPropertyValue('unicode-range') });
+      } else {
+        other.push(rule.cssText);
+      }
+    }
+    return { other, miSans };
+  }));
   const [expected, actual] = await Promise.all([rules(reference), rules(published)]);
   assert.equal(actual.length, expected.length, `${label} stylesheet count`);
   for (const [index, sheet] of expected.entries()) {
-    assert.equal(actual[index].length, sheet.length, `${label} stylesheet ${index} rule count`);
-    for (const [ruleIndex, rule] of sheet.entries()) {
-      assert(actual[index][ruleIndex] === rule, `${label} stylesheet ${index}, rule ${ruleIndex} was altered`);
+    assert.equal(actual[index].other.length, sheet.other.length, `${label} stylesheet ${index} rule count`);
+    for (const [ruleIndex, rule] of sheet.other.entries()) {
+      assert(actual[index].other[ruleIndex] === rule, `${label} stylesheet ${index}, rule ${ruleIndex} was altered`);
     }
   }
+  const originalFaces = expected.flatMap(sheet => sheet.miSans);
+  const optimizedFaces = actual.flatMap(sheet => sheet.miSans);
+  assert(originalFaces.some(face => face.src.includes(ORIGINAL_FONT)), `${label} reference uses the original MiSans`);
+  assert.equal(optimizedFaces.filter(face => face.src.includes('assets/fonts/misans-vf/')).length, PRIMARY_FACE_COUNT, `${label} official webfont faces`);
+  assert(optimizedFaces.every(face => face.src.includes('woff2') && !face.src.includes(ORIGINAL_FONT) && face.range), `${label} MiSans webfont Unicode ranges`);
+  assert.deepEqual(
+    optimizedFaces.filter(face => face.src.includes('assets/fonts/supplement/')),
+    originalFaces.filter(face => face.src.includes('assets/fonts/supplement/')),
+    `${label} supplemental font faces`
+  );
+}
+
+function trackFonts(page) {
+  const fonts = new Map();
+  page.on('response', response => {
+    if (response.request().resourceType() === 'font') fonts.set(response.url(), response);
+  });
+  return async label => {
+    const downloaded = await Promise.all([...fonts].map(async ([url, response]) => {
+      assert(response.ok(), `${label} font response ${url}`);
+      return { url, bytes: (await response.body()).length };
+    }));
+    assert(downloaded.some(font => font.url.includes('/assets/fonts/misans-vf/')), `${label} downloaded official MiSans WOFF2`);
+    assert(downloaded.every(font => !font.url.includes(ORIGINAL_FONT)), `${label} full original MiSans was not downloaded`);
+    const bytes = downloaded.reduce((total, font) => total + font.bytes, 0);
+    assert(bytes <= FONT_BUDGET, `${label} font transfer ${bytes} exceeds ${FONT_BUDGET} bytes`);
+    return { files: downloaded.length, bytes };
+  };
 }
 
 async function moveTo(pages, scrollY) {
@@ -223,7 +283,13 @@ async function testPhone(pages, label) {
   }
 }
 
-const referenceServer = await serve(sourceDir);
+const publishedCss = await fs.readFile(path.join(publishedDir, 'style.css'), 'utf8').catch(async error => {
+  if (!externalUrl || error.code !== 'ENOENT') throw error;
+  const stylesheet = await fetch(new URL('style.css', externalUrl), { signal: AbortSignal.timeout(30000) });
+  if (!stylesheet.ok) throw new Error('Unable to read the published font-face rules');
+  return stylesheet.text();
+});
+const referenceServer = await serve(sourceDir, supplementRules(publishedCss).join('\n'));
 const publishedServer = externalUrl ? null : await serve(publishedDir);
 const publishedUrl = externalUrl ?? publishedServer.url;
 let browser;
@@ -245,6 +311,7 @@ try {
     try {
       const [reference, published] = await Promise.all([context.newPage(), context.newPage()]);
       const errors = [];
+      const fontUsage = trackFonts(published);
       await Promise.all([load(reference, referenceServer.url, errors), load(published, publishedUrl, errors)]);
       const count = await compareLayout(reference, published, `${label} initial`);
       await compareStyleRules(reference, published, label);
@@ -268,7 +335,8 @@ try {
       }
       if (phone) await testPhone([reference, published], label);
       assert.deepEqual(errors, [], `${label} browser and resource errors`);
-      console.log(`${label}: ${count} layout elements, CSS rules and all sections match the readable source.`);
+      const fontStats = await fontUsage(label);
+      console.log(`${label}: ${count} layout elements, CSS rules and all sections match the readable source. Fonts: ${fontStats.files} requests, ${fontStats.bytes} bytes.`);
     } finally {
       await context.close();
     }
