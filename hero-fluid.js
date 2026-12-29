@@ -81,9 +81,25 @@ window.HeroInkFluid = class HeroInkFluid {
   }
 
   setPointer(x, y) {
-    // Native reference mouse/touch listeners handle the full-size viewport.
-    // Only a shrinking artwork needs this additional coordinate conversion.
+    // The hero sits below the navigation. Convert its coordinates before the
+    // original reference input code reads them, including at the initial size.
     this.artPoint = { x, y };
+  }
+
+  primePointer(previous, current) {
+    if (!this.reference) return;
+    const normalize = point => ({
+      x: (point.x - this.world.left) / this.world.width * 2 - 1,
+      y: -(point.y - this.world.top) / this.world.height * 2 + 1
+    });
+    const before = normalize(previous), after = normalize(current);
+    const { host, cursor } = this.reference;
+    host.mouse.normalized.current.set(after.x, after.y);
+    for (const pointer of [cursor.mouse, cursor.simulation.externalForce.mouse]) {
+      pointer.coords_old.set(before.x, before.y);
+      pointer.setCoords(after.x, after.y);
+    }
+    this.artPoint = current;
   }
 
   step() {
@@ -97,13 +113,13 @@ window.HeroInkFluid = class HeroInkFluid {
     // Coordinate adapter: the original automatic path reaches this viewport's
     // edges, rather than the reference site's narrower 75% horizontal range.
     if (!idle.isMoving) idle.idleCursor.x /= .75;
-    if (this.artPoint && ['left', 'top', 'width', 'height'].some(key =>
-      Math.abs(this.world[key] - this.viewportWorld[key]) > .01)) {
+    if (this.artPoint && idle.isMoving) {
       const x = (this.artPoint.x - this.world.left) / this.world.width * 2 - 1;
       const y = -(this.artPoint.y - this.world.top) / this.world.height * 2 + 1;
       host.mouse.normalized.current.set(x, y);
-      cursor.mouse.setCoords(x, y);
-      cursor.simulation.externalForce.mouse.setCoords(x, y);
+      for (const pointer of [cursor.mouse, cursor.simulation.externalForce.mouse]) {
+        if (pointer.coords.x !== x || pointer.coords.y !== y) pointer.setCoords(x, y);
+      }
     }
     const renderer = host.renderer.instance;
     const before = renderer.info.render.frame;

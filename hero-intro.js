@@ -229,6 +229,7 @@
       powerPreference: 'low-power'
     });
     if (!gl) return null;
+    const viewportLimit = gl.getParameter(gl.MAX_VIEWPORT_DIMS);
 
     function compile(type, source) {
       const shader = gl.createShader(type);
@@ -473,7 +474,10 @@
     return {
       resize(width, height) {
         if (lost) return;
-        const ratio = Math.min(devicePixelRatio || 1, 1.35, 1600 / width, 1050 / height);
+        // Match physical display pixels. Enlarging a 1600px backing surface on
+        // wide or high-density screens makes the thin contour edges stair-step.
+        const ratio = Math.min(devicePixelRatio || 1,
+          viewportLimit[0] / width, viewportLimit[1] / height);
         const w = Math.max(1, Math.round(width * ratio));
         const h = Math.max(1, Math.round(height * ratio));
         if (canvas.width !== w) canvas.width = w;

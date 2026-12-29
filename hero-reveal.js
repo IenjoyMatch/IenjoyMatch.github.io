@@ -9,12 +9,15 @@
   const ink = intro?.querySelector('.hero-intro__ink-canvas');
   const systemInk = intro?.querySelector('#hero-system-ink');
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
-  if (!canvas || !ink || !hero || !intro || !art || !window.HeroInkFluid) return;
+  if (!canvas || !ink || !hero || !intro || !art || !window.WebGL2RenderingContext) return;
   const output = canvas.getContext('2d');
   const inkContext = ink.getContext('2d');
   if (!output || !inkContext) return;
 
   const SIZE = 1080;
+  // The compact intro frame shown in the supplied scroll reference. Use the
+  // same layout progress for wheel, touch and keyboard scrolling.
+  const REVEAL_PROGRESS_CUTOFF = .37;
   // hero-intro.js fades the sky from progress .12 to .63.
   const SKY_VISIBILITY_CUTOFF = .05;
   const makeLayer = () => {
@@ -29,16 +32,96 @@
   const systemMaskContext = systemMask.getContext('2d');
   const workContext = work.getContext('2d');
   const maskContext = mask.getContext('2d');
-  const fluid = new window.HeroInkFluid();
-  if (!fluid.available) return;
+  let fluid;
   let gold;
   let ready = false;
   let loading = false;
-  let failed = false;
+  let assetPromise = null;
+  let retryCount = 0;
+  let retryAt = 0;
+  let retryTimer = 0;
+  let lastPointer = null;
+  let priorPointer = null;
   let frame = 0;
   let visible = false;
   let automaticAllowed = false;
   let touchId = null;
+
+  function ensureScript(filename, globalName) {
+    if (window[globalName]) return Promise.resolve();
+    const existing = [...document.scripts].find(script => script.src &&
+      new URL(script.src).pathname.endsWith('/' + filename));
+    const url = new URL(existing?.src || filename, document.baseURI);
+    url.searchParams.set('retry', retryCount + 1);
+    return new Promise((resolve, reject) => {
+      const script = document.createElement('script');
+      const finish = error => {
+        clearTimeout(timeout);
+        script.onload = script.onerror = null;
+        if (error) {
+          script.remove();
+          reject(error);
+        } else resolve();
+      };
+      const timeout = setTimeout(() => finish(new Error('Reveal script timed out: ' + filename)), 10000);
+      script.onload = () => finish(window[globalName] ? null : new Error('Reveal script unavailable: ' + filename));
+      script.onerror = () => finish(new Error('Reveal script failed: ' + filename));
+      script.src = url.href;
+      document.head.append(script);
+    });
+  }
+
+  async function loadImage(filename) {
+    const image = new Image();
+    const url = new URL(filename, document.baseURI);
+    if (retryCount) url.searchParams.set('retry', retryCount);
+    image.decoding = 'async';
+    image.src = url.href;
+    let timeout;
+    try {
+      await Promise.race([image.decode(), new Promise((_, reject) => {
+        timeout = setTimeout(() => reject(new Error('Reveal image timed out: ' + filename)), 10000);
+      })]);
+      return image;
+    } catch (error) {
+      image.src = '';
+      throw error;
+    } finally {
+      clearTimeout(timeout);
+    }
+  }
+
+  function prepareAssets() {
+    if (!assetPromise) {
+      assetPromise = (async () => {
+        await ensureScript('ink-engine.js', 'HeroInkReferenceRuntime');
+        await ensureScript('hero-fluid.js', 'HeroInkFluid');
+        const [gold, special] = await Promise.all([
+          loadImage('assets/hero-bird.webp'), loadImage('assets/hero-bird-special.webp')
+        ]);
+        return { gold, special };
+      })().catch(() => {
+        assetPromise = null;
+        return null;
+      });
+    }
+    return assetPromise;
+  }
+
+  function queueRetry() {
+    const delays = [400, 1200, 3000];
+    const delay = delays[retryCount++] || 5000;
+    retryAt = performance.now() + delay;
+    clearTimeout(retryTimer);
+    if (retryCount <= delays.length) retryTimer = setTimeout(initialize, delay + 1);
+  }
+
+  function retryWhenAvailable() {
+    if (ready || loading) return;
+    retryCount = 0;
+    retryAt = 0;
+    initialize();
+  }
 
   function registerArtwork(image) {
     const ctx = alternate.getContext('2d');
@@ -80,22 +163,50 @@
   }
 
   async function initialize() {
-    if (ready || loading || failed || motion.matches || root.classList.contains('is-site-loading')) return;
+    if (ready || loading || motion.matches) return;
+    const assets = prepareAssets();
+    const progress = Number.parseFloat(hero.style.getPropertyValue('--hero-intro-progress') || '0');
+    if (root.classList.contains('is-site-loading') || document.hidden ||
+      !root.classList.contains('has-hero-intro') || !intro.clientWidth || !intro.clientHeight ||
+      progress >= REVEAL_PROGRESS_CUTOFF || performance.now() < retryAt) return;
     loading = true;
     try {
-      gold = new Image();
-      const special = new Image();
-      gold.src = new URL('assets/hero-bird.webp', document.baseURI).href;
-      special.src = new URL('assets/hero-bird-special.webp', document.baseURI).href;
-      await Promise.all([gold.decode(), special.decode()]);
+      const prepared = await assets;
+      if (!prepared) throw new Error('Reveal assets unavailable');
+      if (document.hidden || motion.matches || !intro.clientWidth || !intro.clientHeight ||
+        Number.parseFloat(hero.style.getPropertyValue('--hero-intro-progress') || '0') >= REVEAL_PROGRESS_CUTOFF) return;
+      const special = prepared.special;
+      gold = prepared.gold;
       if (special.naturalWidth !== 1254 || special.naturalHeight !== 1254) throw new Error('Unexpected reveal artwork dimensions');
+      fluid ||= new window.HeroInkFluid();
+      if (!fluid.available) throw new Error('Reveal renderer unavailable');
+      configureFluid();
+      if (!fluid.world) throw new Error('Reveal layout not ready');
+      fluid.render();
       registerArtwork(special);
       output.drawImage(gold, 0, 0, SIZE, SIZE);
       ready = true;
+      retryCount = retryAt = 0;
+      clearTimeout(retryTimer);
       intro.classList.add('hero-intro--reveal-ready');
       syncVisibility();
+      // Carry the last real movement across asynchronous startup. The original
+      // pointer/velocity code still computes the stroke from these coordinates.
+      if (visible && lastPointer && performance.now() - lastPointer.time < 250) {
+        const bounds = art.getBoundingClientRect();
+        const point = event => ({ x: (event.clientX - bounds.left) / bounds.width * SIZE,
+          y: (event.clientY - bounds.top) / bounds.height * SIZE });
+        const previous = priorPointer && lastPointer.time - priorPointer.time < 100 ? priorPointer : lastPointer;
+        fluid.primePointer(point(previous), point(lastPointer));
+      }
     } catch {
-      failed = true;
+      ready = false;
+      visible = automaticAllowed = false;
+      cancelAnimationFrame(frame);
+      frame = 0;
+      intro.classList.remove('hero-intro--reveal-ready');
+      fluid?.setVisible(false);
+      queueRetry();
     } finally {
       loading = false;
     }
@@ -186,8 +297,15 @@
   }
 
   function move(event) {
-    if (!ready || !visible || (event.pointerType !== 'mouse' && event.pointerId !== touchId)) return;
+    if (event.pointerType !== 'mouse' && event.pointerId !== touchId) return;
     if (event.target.closest('a, button, input, select, textarea')) return;
+    priorPointer = lastPointer;
+    lastPointer = { clientX: event.clientX, clientY: event.clientY, time: performance.now() };
+    if (!ready) {
+      if (performance.now() >= retryAt) initialize();
+      return;
+    }
+    if (!visible) return;
     const bounds = art.getBoundingClientRect();
     if (!bounds.width || !bounds.height) return;
     const point = {
@@ -200,6 +318,7 @@
 
   function release() {
     touchId = null;
+    lastPointer = priorPointer = null;
   }
 
   function syncVisibility() {
@@ -214,9 +333,10 @@
       !root.classList.contains('is-site-loading') && root.classList.contains('has-hero-intro') &&
       !hero.classList.contains('hero-intro-settled') &&
       bounds.bottom > 0 && bounds.top < innerHeight &&
+      progress < REVEAL_PROGRESS_CUTOFF &&
       skyOpacity > SKY_VISIBILITY_CUTOFF;
     const allowAutomatic = show && progress <= .00001;
-    if (allowAutomatic !== automaticAllowed) {
+    if (allowAutomatic !== automaticAllowed || fluid.automaticAllowed !== allowAutomatic) {
       automaticAllowed = allowAutomatic;
       if (!allowAutomatic && fluid.isAutomatic) fluid.clear();
       fluid.setAutomaticAllowed(allowAutomatic);
@@ -245,6 +365,8 @@
   hero.addEventListener('pointerup', release);
   hero.addEventListener('pointercancel', release);
   window.addEventListener('blur', release);
+  window.addEventListener('online', retryWhenAvailable);
+  window.addEventListener('focus', retryWhenAvailable);
   window.addEventListener('scroll', syncVisibility, { passive: true });
   window.addEventListener('resize', syncVisibility, { passive: true });
   document.addEventListener('visibilitychange', syncVisibility);
@@ -254,7 +376,7 @@
   new MutationObserver(() => {
     // Existing trails stay in artwork coordinates and therefore shrink with
     // both images. A new gesture is measured against the resized viewport.
-    fluid.artPoint = null;
+    if (fluid) fluid.artPoint = null;
     if (ready) composite(performance.now());
   }).observe(art, { attributes: true, attributeFilter: ['x', 'y', 'width', 'height'] });
   initialize();

@@ -93,9 +93,30 @@
 
     // A slow request can be retried, but only a ready page opens the mask.
     const retryTimer = setTimeout(showRetry, 15000);
+    function retryRevealScript(target) {
+      const attempt = Number(target.dataset.revealRetry || 0);
+      if (attempt >= 2) return;
+      const url = new URL(target.src);
+      url.searchParams.set('retry', attempt + 1);
+      setTimeout(() => {
+        const script = document.createElement('script');
+        script.dataset.revealRetry = attempt + 1;
+        script.src = url.href;
+        document.head.append(script);
+      }, 400 * (attempt + 1));
+    }
     window.addEventListener('error', event => {
       const target = event.target;
       if (target instanceof Element && target.matches('script[src], link[rel="stylesheet"]')) {
+        if (target instanceof HTMLScriptElement) {
+          const name = new URL(target.src).pathname.split('/').pop();
+          // The content remains usable while the optional brush bootstraps.
+          // Its dependencies retry in hero-reveal.js; retry that entry here too.
+          if (['ink-engine.js', 'hero-fluid-reference.js', 'hero-fluid.js', 'hero-reveal.js'].includes(name)) {
+            if (name === 'hero-reveal.js') retryRevealScript(target);
+            return;
+          }
+        }
         resourceFailed = true;
         showRetry();
       }
