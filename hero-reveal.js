@@ -9,16 +9,12 @@
   const ink = intro?.querySelector('.hero-intro__ink-canvas');
   const systemInk = intro?.querySelector('#hero-system-ink');
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
-  if (!canvas || !ink || !hero || !intro || !art) return;
+  if (!canvas || !ink || !hero || !intro || !art || !window.HeroInkFluid) return;
   const output = canvas.getContext('2d');
   const inkContext = ink.getContext('2d');
   if (!output || !inkContext) return;
 
   const SIZE = 1080;
-  const TRAIL_LIFETIME = 1250;
-  const SWEEP_DURATION = 2500;
-  const SWEEP_PAUSE = 3500;
-  const IDLE_DELAY = 2400;
   // hero-intro.js fades the sky from progress .12 to .63.
   const SKY_VISIBILITY_CUTOFF = .05;
   const makeLayer = () => {
@@ -33,30 +29,16 @@
   const systemMaskContext = systemMask.getContext('2d');
   const workContext = work.getContext('2d');
   const maskContext = mask.getContext('2d');
-  const strokes = [];
-  const inkBreaks = [];
-  let defectDistance = 0;
-  let nextDefect = 600 + Math.random() * 600;
+  const fluid = new window.HeroInkFluid();
+  if (!fluid.available) return;
   let gold;
   let ready = false;
   let loading = false;
   let failed = false;
   let frame = 0;
-  let timer = 0;
-  let previous = 0;
   let visible = false;
   let automaticAllowed = false;
-  let lastInput = -Infinity;
-  let nextSweep = Infinity;
-  let sweepProgress = 0;
-  let sweepDirection = 1;
-  let sweeping = false;
   let touchId = null;
-  let lastStamp = null;
-  let pendingPoint = null;
-  const pointer = { x: 540, y: 90 };
-  const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
-  const smooth = value => value * value * (3 - 2 * value);
 
   function registerArtwork(image) {
     const ctx = alternate.getContext('2d');
@@ -111,7 +93,6 @@
       output.drawImage(gold, 0, 0, SIZE, SIZE);
       ready = true;
       intro.classList.add('hero-intro--reveal-ready');
-      nextSweep = performance.now() + IDLE_DELAY;
       syncVisibility();
     } catch {
       failed = true;
@@ -120,78 +101,15 @@
     }
   }
 
-  function stamp(x, y, now, radius, automatic = false) {
-    if (lastStamp) {
-      const distance = Math.hypot(x - lastStamp.x, y - lastStamp.y);
-      const count = Math.max(1, Math.ceil(distance / 18));
-      for (let i = 1; i <= count; i++) {
-        const t = i / count;
-        strokes.push({
-          x: lastStamp.x + (x - lastStamp.x) * t,
-          y: lastStamp.y + (y - lastStamp.y) * t,
-          radius, time: now, automatic
-        });
-      }
-      defectDistance += distance;
-      if (defectDistance >= nextDefect) {
-        const angle = Math.atan2(y - lastStamp.y, x - lastStamp.x);
-        const gap = Math.random() < .06;
-        const offset = (Math.random() - .5) * radius;
-        inkBreaks.push({
-          x: x - Math.sin(angle) * offset,
-          y: y + Math.cos(angle) * offset,
-          rx: radius * (gap ? .45 : .3 + Math.random() * .5),
-          ry: radius * (gap ? 1.15 : .08 + Math.random() * .12),
-          angle, time: now, automatic
-        });
-        defectDistance = 0;
-        nextDefect = 600 + Math.random() * 600;
-      }
-    } else {
-      strokes.push({ x, y, radius, time: now, start: true, automatic });
-    }
-    lastStamp = { x, y };
-    // A fast pointer can cover more than a full artwork between two frames.
-    if (strokes.length > 420) strokes.splice(0, strokes.length - 420);
-  }
-
-  function drawStrokes(ctx, now) {
-    ctx.lineCap = ctx.lineJoin = 'round';
-    for (let i = 0; i < strokes.length; i++) {
-      const point = strokes[i];
-      const age = clamp((now - point.time) / TRAIL_LIFETIME, 0, 1);
-      const width = point.radius * (1 - smooth(age)) *
-        (1 + Math.sin(point.x * .012 + point.y * .009 + age * 2) * .13);
-      const previousPoint = point.start ? point : strokes[Math.max(0, i - 1)];
-      // Carry older ink along a smooth local flow as the trail thins out.
-      const driftX = Math.sin(point.y * .008 + age * 2.2) * 25 * age;
-      const driftY = Math.cos(point.x * .007 - age * 2) * 18 * age;
-      ctx.globalAlpha = 1 - smooth(clamp((age - .65) / .35, 0, 1));
-      ctx.lineWidth = Math.max(.1, width * 2);
-      ctx.beginPath();
-      ctx.moveTo(previousPoint.x + driftX, previousPoint.y + driftY);
-      ctx.lineTo(point.x + driftX + .01, point.y + driftY);
-      ctx.stroke();
-    }
-    ctx.globalAlpha = 1;
-    ctx.save();
-    ctx.globalCompositeOperation = 'destination-out';
-    ctx.fillStyle = 'white';
-    // Choose gaps once when the stroke is laid down, then advect the same
-    // holes in both masks. Their shapes never flicker between frames.
-    for (const gap of inkBreaks) {
-      const age = clamp((now - gap.time) / TRAIL_LIFETIME, 0, 1);
-      const fade = 1 - smooth(age);
-      ctx.save();
-      ctx.translate(gap.x + Math.sin(gap.y * .008 + age * 2.2) * 25 * age,
-        gap.y + Math.cos(gap.x * .007 - age * 2) * 18 * age);
-      ctx.rotate(gap.angle);
-      ctx.beginPath();
-      ctx.ellipse(0, 0, Math.max(.1, gap.rx * fade), Math.max(.1, gap.ry * fade), 0, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.restore();
-    }
-    ctx.restore();
+  function configureFluid() {
+    const scale = art.width.baseVal.value / SIZE;
+    if (scale <= 0) return;
+    fluid.configure({
+      left: -art.x.baseVal.value / scale,
+      top: -art.y.baseVal.value / scale,
+      width: intro.clientWidth / scale,
+      height: intro.clientHeight / scale
+    }, intro.clientWidth);
   }
 
   function paintInk(now) {
@@ -207,8 +125,13 @@
     const scale = art.width.baseVal.value / SIZE;
     inkContext.setTransform(ratio * scale, 0, 0, ratio * scale,
       ratio * art.x.baseVal.value, ratio * art.y.baseVal.value);
-    inkContext.strokeStyle = '#e8e8df';
-    drawStrokes(inkContext, now);
+    const world = fluid.world;
+    inkContext.drawImage(fluid.canvas, world.left, world.top, world.width, world.height);
+    inkContext.setTransform(1, 0, 0, 1, 0, 0);
+    inkContext.globalCompositeOperation = 'source-in';
+    inkContext.fillStyle = '#e8e8df';
+    inkContext.fillRect(0, 0, w, h);
+    inkContext.globalCompositeOperation = 'source-over';
     if (systemInk && systemMaskContext) {
       const maskWidth = Math.min(512, w);
       const maskHeight = Math.max(1, Math.round(h / w * maskWidth));
@@ -223,11 +146,12 @@
   }
 
   function composite(now) {
-    while (strokes.length && now - strokes[0].time >= TRAIL_LIFETIME) strokes.shift();
-    while (inkBreaks.length && now - inkBreaks[0].time >= TRAIL_LIFETIME) inkBreaks.shift();
+    configureFluid();
+    if (!fluid.world) return;
+    fluid.render();
     maskContext.clearRect(0, 0, SIZE, SIZE);
-    maskContext.strokeStyle = 'white';
-    drawStrokes(maskContext, now);
+    const world = fluid.world;
+    maskContext.drawImage(fluid.canvas, world.left, world.top, world.width, world.height);
     paintInk(now);
     workContext.clearRect(0, 0, SIZE, SIZE);
     workContext.globalCompositeOperation = 'source-over';
@@ -250,53 +174,15 @@
 
   function schedule() {
     if (!ready || !visible || frame) return;
-    clearTimeout(timer);
-    timer = 0;
     frame = requestAnimationFrame(tick);
   }
 
   function tick(now) {
     frame = 0;
     if (!visible) return;
-    const delta = previous ? Math.min(now - previous, 40) : 0;
-    previous = now;
-    if (pendingPoint && now - lastInput < 100) {
-      const follow = 1 - Math.exp(-delta / 45);
-      pointer.x += (pendingPoint.x - pointer.x) * follow;
-      pointer.y += (pendingPoint.y - pointer.y) * follow;
-      stamp(pointer.x, pointer.y, now, 140);
-    } else if (automaticAllowed && now - lastInput >= IDLE_DELAY && (sweeping || now >= nextSweep)) {
-      if (!sweeping) {
-        sweeping = true;
-        lastStamp = null;
-      }
-      sweepProgress = clamp(sweepProgress + sweepDirection * delta / SWEEP_DURATION, 0, 1);
-      const scale = art.width.baseVal.value / SIZE;
-      const left = -art.x.baseVal.value / scale;
-      const right = (intro.clientWidth - art.x.baseVal.value) / scale;
-      const across = (1 - Math.cos(sweepProgress * Math.PI * 4)) / 2;
-      const x = left + (right - left) * across;
-      const y = 65 + sweepProgress * 860;
-      stamp(x, y, now, 125, true);
-      if ((sweepDirection === 1 && sweepProgress === 1) || (sweepDirection === -1 && sweepProgress === 0)) {
-        sweeping = false;
-        sweepDirection *= -1;
-        nextSweep = now + SWEEP_PAUSE;
-        lastStamp = null;
-      }
-    } else {
-      lastStamp = null;
-    }
-    composite(now);
-    if (strokes.length || (automaticAllowed && sweeping) || now - lastInput < 100) {
-      frame = requestAnimationFrame(tick);
-    } else {
-      previous = 0;
-      if (automaticAllowed) {
-        const delay = Math.max(0, Math.max(nextSweep, lastInput + IDLE_DELAY) - now);
-        timer = setTimeout(schedule, delay);
-      }
-    }
+    configureFluid();
+    if (fluid.step()) composite(now);
+    frame = requestAnimationFrame(tick);
   }
 
   function move(event) {
@@ -304,26 +190,16 @@
     if (event.target.closest('a, button, input, select, textarea')) return;
     const bounds = art.getBoundingClientRect();
     if (!bounds.width || !bounds.height) return;
-    const now = performance.now();
     const point = {
       x: (event.clientX - bounds.left) / bounds.width * SIZE,
       y: (event.clientY - bounds.top) / bounds.height * SIZE
     };
-    if (!pendingPoint || now - lastInput > 100) {
-      pointer.x = point.x;
-      pointer.y = point.y;
-      lastStamp = null;
-    }
-    pendingPoint = point;
-    lastInput = now;
-    nextSweep = now + IDLE_DELAY;
+    fluid.setPointer(point.x, point.y);
     schedule();
   }
 
   function release() {
-    pendingPoint = null;
     touchId = null;
-    lastStamp = null;
   }
 
   function syncVisibility() {
@@ -342,37 +218,19 @@
     const allowAutomatic = show && progress <= .00001;
     if (allowAutomatic !== automaticAllowed) {
       automaticAllowed = allowAutomatic;
-      sweeping = false;
-      lastStamp = null;
-      clearTimeout(timer);
-      timer = 0;
-      // Stop an automatic sweep at the first shrinking frame. Preserve its
-      // position and direction so returning to the full hero can continue it.
-      for (let i = strokes.length - 1; i >= 0; i--) {
-        if (strokes[i].automatic) strokes.splice(i, 1);
-      }
-      for (let i = inkBreaks.length - 1; i >= 0; i--) {
-        if (inkBreaks[i].automatic) inkBreaks.splice(i, 1);
-      }
+      if (!allowAutomatic && fluid.isAutomatic) fluid.clear();
+      fluid.setAutomaticAllowed(allowAutomatic);
       composite(performance.now());
-      if (automaticAllowed) {
-        nextSweep = performance.now() + IDLE_DELAY;
-        schedule();
-      }
     }
     if (show === visible) return;
     visible = show;
-    previous = 0;
-    if (show) {
-      nextSweep = performance.now() + IDLE_DELAY;
-      schedule();
-    } else {
+    fluid.setVisible(show);
+    if (show) schedule();
+    else {
       cancelAnimationFrame(frame);
-      clearTimeout(timer);
-      frame = timer = 0;
+      frame = 0;
       release();
-      strokes.length = 0;
-      inkBreaks.length = 0;
+      fluid.clear();
       composite(performance.now());
     }
   }
@@ -396,8 +254,7 @@
   new MutationObserver(() => {
     // Existing trails stay in artwork coordinates and therefore shrink with
     // both images. A new gesture is measured against the resized viewport.
-    pendingPoint = null;
-    lastStamp = null;
+    fluid.artPoint = null;
     if (ready) composite(performance.now());
   }).observe(art, { attributes: true, attributeFilter: ['x', 'y', 'width', 'height'] });
   initialize();

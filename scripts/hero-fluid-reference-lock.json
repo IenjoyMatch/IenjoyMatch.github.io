@@ -1,0 +1,45 @@
+{
+  "source": "https://lando.itsoffbrand.io/dev-js/lando-by-OFF+BRAND.05.js",
+  "bundleSha256": "6ad2c0d7ab90feeebfc79568a85614242ce8d481cd563efbcd7259fec2a3fa17",
+  "shaders": {
+    "vertex": "83b308df3d0a9f764383895ddc48cc172c07ccec28729f8540e6ae28b91bcb98",
+    "boundaryVertex": "5269552af9d1a7a161b9d7c015b7abe1ad112af29187281130e503d17346ff65",
+    "forceVertex": "1268783fed682186e7409178be62b465dd3c13b00926c36a3eed2eab6debac98",
+    "advection": "dd10fd600c780e22fea0be44209f43d89d102b5da09052be949e9ef729789915",
+    "force": "d8c01fe49e287cb06f00ab80016e2888c8bdcbc6ea4629a3587c21720ab8f181",
+    "viscosity": "9b6115542e4f6b36f19f9430088edd6a52a06467b21c615c640ed8468e94e1f9",
+    "divergence": "0e842c116a289e7035be82142e08aafae6123d118e421b655853c8f09394f4c1",
+    "poisson": "e8314412888abe9ef4624a3e9f340ad73a1bd790a800e7cb5b05f2934613ef7c",
+    "pressure": "38c32321d8981ec37cd063e64a05678a98482be7c31a9669b04ffa3bc2947d3a",
+    "output": "2359d34e260fbaad65c2a7ae78f55b5318d1838fb8adecc5c0b2acf26e57e8bb"
+  },
+  "options": {
+    "iterations_poisson": 4,
+    "iterations_viscous": 4,
+    "dissipation": 0.96,
+    "mouse_force": 50,
+    "resolution": 0.1,
+    "cursor_size": 18,
+    "straightness": 1,
+    "viscous": 30,
+    "isBounce": false,
+    "dt": 0.014,
+    "isViscous": false,
+    "BFECC": true
+  },
+  "core": {
+    "$9": "85cd430928fbfea56e9b1497bae37f4fc8408f653c696c5c482e19512dea1ea9",
+    "zE": "849d9f94c78b228dfbcdf144ee67a5c2604f0d2d2c1d8d5493f20c07b872c4ec",
+    "b9": "1ddf073188d0b69c635b830b3f8497b1f91663d74ead6937577a918d6378b9ee",
+    "wJ": "0237af12d0ca0e47f56313f09c4e3d25b421555a338899247e1a3cf90d490c47",
+    "h9": "0d8027c2521e86f9959ff255343ff31af9fbc5f4e6b30698577fd068f1dc58f8",
+    "v9": "9c1357bd81852de73544911cbee510f4aff60956f95efdc3e20e7443e30fa033",
+    "g9": "df055df2144642aba199a4c884ab30df94302e39f517719eb42c7e15f7b09d3f",
+    "u9": "2da98eabe01e6e96f16606769ac070249ea76231d19a7319cd2c654116d21331",
+    "d9": "c396cb017aaf576d40155d79b810b5a7acaf74a7ce8430c9a45f7b91b9168c47",
+    "p9": "2506c9656a950f96e9f73a26de3b232cf249770eabaf5418f53187edf38109ce",
+    "m9": "07a238814f0e0af2110bda7c5b316637e89dc4c61309ba4a683a4e21ed91537e",
+    "c9": "327088ffe2bba412de02cd707bb330ad0eff94191c515ad417adbcf970ce398f",
+    "e9": "712beeb904f319a3283c6420015723a2770dc784e04e027db737575229bfbaa2"
+  }
+}

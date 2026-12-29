@@ -29,6 +29,35 @@ function hash(content) {
   return createHash('sha256').update(content).digest('hex');
 }
 
+// Keep the requested reference brush kernels and settings intact in both the
+// editable source and the obfuscated publishing copy.
+const fluidReferenceLock = JSON.parse(await fs.readFile(
+  path.join(projectRoot, 'scripts/hero-fluid-reference-lock.json'), 'utf8'));
+function verifyFluidReference(content, label) {
+  const context = vm.createContext({ window: {} });
+  new vm.Script(content.toString('utf8'), { filename: label }).runInContext(context, { timeout: 1000 });
+  const reference = context.window.HeroInkReference;
+  if (!reference || JSON.stringify(reference.options) !== JSON.stringify(fluidReferenceLock.options)) {
+    throw new Error(`Reference fluid settings changed: ${label}`);
+  }
+  for (const [name, digest] of Object.entries(fluidReferenceLock.shaders)) {
+    if (typeof reference.shaders[name] !== 'string' || hash(reference.shaders[name]) !== digest) {
+      throw new Error(`Reference fluid shader changed: ${label} (${name})`);
+    }
+  }
+}
+verifyFluidReference(await fs.readFile(path.join(sourceDir, 'hero-fluid-reference.js')),
+  'hero-fluid-reference.js');
+const fluidRuntimeSource = await fs.readFile(path.join(sourceDir, 'ink-engine.js'), 'utf8');
+for (const [name, digest] of Object.entries(fluidReferenceLock.core)) {
+  const start = `/* reference-core:${name}:start */`;
+  const end = `/* reference-core:${name}:end */`;
+  const content = fluidRuntimeSource.split(start)[1]?.split(end)[0];
+  if (!content || hash(content) !== digest) {
+    throw new Error(`Original reference brush class changed: ${name}`);
+  }
+}
+
 async function listSourceFiles(directory = sourceDir, prefix = '') {
   const files = [];
   for (const entry of await fs.readdir(directory, { withFileTypes: true })) {
@@ -202,6 +231,7 @@ for (const name of sourceFiles) {
   // All layout rules and the remaining stylesheets retain their editable formatting.
 
   if (published !== original) {
+    if (name === 'hero-fluid-reference.js') verifyFluidReference(published, 'published hero-fluid-reference.js');
     await fs.writeFile(destination, published);
     sizes.push({ file: name, source: original.length, published: published.length });
   }

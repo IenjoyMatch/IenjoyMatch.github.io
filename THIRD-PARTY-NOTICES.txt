@@ -1,5 +1,7 @@
 Third-party notice
 
+The fluid brush module in ink-engine.js is extracted from the public Lando Norris / OFF+BRAND JavaScript bundle at https://lando.itsoffbrand.io/dev-js/lando-by-OFF+BRAND.05.js, as requested by the site owner. Attribution: Lando Norris / OFF+BRAND. The original brush classes, shader sources, pointer handling, idle timeline and renderer are retained. hero-fluid.js adapts viewport/artwork coordinates and visibility; hero-reveal.js connects the mask to this site's own artwork and layout. Bundled third-party copyright/license notices are retained in ink-engine.js.
+
 The circular edge-refraction and chromatic-dispersion logic in glass.js is adapted from the provided miuix_liquid_lens.frag and AndroidLiquidGlass.
 Copyright 2025 Kyant. Licensed under the Apache License, Version 2.0; see third-party-licenses/LICENSE-APACHE-2.0.txt.
 
