@@ -279,6 +279,7 @@
 <script defer src="wheel.js?v=20261112-lenis1"></script>
 <script defer src="scrollbar.js?v=scroll-indicator-blend"></script>
 <script defer src="hero-intro.js?v=hero-marquee-loop"></script>
+<script defer src="hero-reveal.js?v=hero-reveal1"></script>
 <script defer src="footer-orbits.js?v=footer-orbit-shading"></script>
 <script defer src="text-reveal.js?v=20261225-fast1"></script>
 </head>
@@ -388,6 +389,13 @@
         <rect width="100%" height="100%" fill="white"/>
         <ellipse class="hero-intro__orbit-clearance" rx="266" ry="138" fill="url(#hero-orbit-clearance)"/>
       </mask>
+      <filter id="hero-system-reveal" filterUnits="userSpaceOnUse" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
+        <feImage id="hero-system-ink" width="100%" height="100%" preserveAspectRatio="none" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1' height='1'/%3E" result="ink"/>
+        <feColorMatrix in="SourceGraphic" type="matrix" values="-.06378 -.21456 -.02166 0 .90  -.061654 -.207408 -.020938 0 .91  -.059528 -.200256 -.020216 0 .86  0 0 0 1 0" result="inkTone"/>
+        <feComposite in="inkTone" in2="ink" operator="in" result="inside"/>
+        <feComposite in="SourceGraphic" in2="ink" operator="out" result="outside"/>
+        <feComposite in="inside" in2="outside" operator="arithmetic" k2="1" k3="1"/>
+      </filter>
       <path id="hero-contour" vector-effect="non-scaling-stroke"
         d="M205 -8C196.2 26.7 146.8 55.3 112 77C77.2 98.7 41.3 120.3 -4 122C-49.3 123.7 -126.3 105.5 -160 87C-193.7 68.5 -206.8 37.3 -206 11C-205.2 -15.3 -189.8 -50.5 -155 -71C-120.2 -91.5 -50.3 -102 3 -112C56.3 -122 131.3 -148.3 165 -131C198.7 -113.7 213.8 -42.7 205 -8Z"/>
     </defs>
@@ -409,11 +417,12 @@
               <use href="#hero-contour" transform="scale(.47)" opacity=".78"/>
             </g>
           </g>
-          <foreignObject class="hero-intro__contour-surface" width="100%" height="100%">
-            <canvas class="hero-intro__contour-canvas" xmlns="http://www.w3.org/1999/xhtml"></canvas>
-          </foreignObject>
         </g>
         <ellipse class="hero-intro__clearance" cx="50%" cy="50%" fill="url(#hero-bird-clearance)"/>
+        <foreignObject class="hero-intro__contour-surface" width="100%" height="100%">
+          <canvas class="hero-intro__contour-canvas" xmlns="http://www.w3.org/1999/xhtml"></canvas>
+        </foreignObject>
+        <g filter="url(#hero-system-reveal)">
         <g class="hero-intro__system">
           <path class="hero-intro__orbit" id="hero-orbit-inner" d="M76 0a76 36 0 1 0-152 0a76 36 0 1 0 152 0"/>
           <path class="hero-intro__orbit" id="hero-orbit-middle" d="M139 0a139 66 0 1 0-278 0a139 66 0 1 0 278 0"/>
@@ -431,7 +440,16 @@
           </circle>
         </g>
       </g>
-      <image class="hero-intro__bird" href="assets/hero-bird.webp" preserveAspectRatio="xMidYMid meet"/>
+      </g>
+      <foreignObject class="hero-intro__ink" width="100%" height="100%">
+        <canvas class="hero-intro__ink-canvas" xmlns="http://www.w3.org/1999/xhtml"></canvas>
+      </foreignObject>
+      <svg class="hero-intro__art hero-intro__bird" viewBox="0 0 1080 1080" preserveAspectRatio="xMidYMid meet" overflow="visible">
+        <image class="hero-intro__gold" href="assets/hero-bird.webp" width="1080" height="1080"/>
+        <foreignObject class="hero-intro__reveal" width="1080" height="1080">
+          <canvas class="hero-intro__reveal-canvas" xmlns="http://www.w3.org/1999/xhtml" width="1080" height="1080"></canvas>
+        </foreignObject>
+      </svg>
     </g>
   </svg>
 </section>

@@ -591,6 +591,13 @@ html.has-page-scrollbar::-webkit-scrollbar{width:0;height:0}
     drop-shadow(0 clamp(3px, .48vw, 8px) clamp(4px, .65vw, 10px) rgb(80 68 47 / calc(var(--hero-sky-opacity, 1) * .17)))
     drop-shadow(0 clamp(8px, 1.2vw, 21px) clamp(9px, 1.4vw, 25px) rgb(120 101 63 / calc(var(--hero-sky-opacity, 1) * .16)));
 }
+.hero-intro__reveal { visibility: hidden; pointer-events: none; }
+.hero-intro__reveal-canvas { display: block; width: 100%; height: 100%; }
+.hero-intro--reveal-ready .hero-intro__reveal { visibility: visible; }
+.hero-intro--reveal-ready .hero-intro__gold { visibility: hidden; }
+.hero-intro__ink { visibility: hidden; opacity: var(--hero-sky-opacity, 1); pointer-events: none; }
+.hero-intro__ink-canvas { display: block; width: 100%; height: 100%; }
+.hero-intro--reveal-ready:not(.hero-intro--contour-field) .hero-intro__ink { visibility: visible; }
 
 .has-hero-intro .hero-scroll { height: calc(var(--hero-height) + var(--hero-scroll-distance)); }
 .has-hero-intro .hero { position: sticky; top: var(--hero-nav-height); }

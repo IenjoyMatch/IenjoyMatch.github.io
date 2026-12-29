@@ -5,7 +5,7 @@
   const hero = document.querySelector('.hero-scroll .hero');
   const target = document.querySelector('.hero-portrait .portrait-inner');
   const intro = document.querySelector('.hero-intro');
-  const picture = document.querySelector('.hero-intro__bird');
+  const picture = document.querySelector('.hero-intro__art');
   const clip = document.querySelector('#hero-intro-clip path');
   if (!scrollArea || !hero || !target || !intro || !picture || !clip) return;
 
@@ -194,6 +194,7 @@
     clearance.setAttribute('rx', imageSize * .47);
     clearance.setAttribute('ry', imageSize * .44);
     hero.style.setProperty('--hero-sky-opacity', skyOpacity);
+    hero.style.setProperty('--hero-intro-progress', progress);
     hero.style.setProperty('--hero-word-opacity', wordOpacity);
     hero.style.setProperty('--hero-portrait-opacity', smooth(0.92, 1, progress));
     hero.classList.toggle('hero-intro-settled', progress === 1);
@@ -251,6 +252,10 @@
       uniform float pixelScale;
       uniform float seconds;
       uniform vec3 cursor;
+      uniform sampler2D revealTrail;
+      uniform vec2 viewportSize;
+      uniform vec2 birdRadius;
+      uniform mat3 viewToOrbit;
       out vec4 color;
 
       float gradientAt(ivec3 cell, vec3 offset) {
@@ -294,7 +299,24 @@
         float changePerPixel = max(length(vec2(dFdx(bands), dFdy(bands))), 0.0001);
         float coverage = 1.0 - smoothstep(0.16 * pixelScale, 0.43 * pixelScale + 0.50,
           distanceToLine / changePerPixel);
-        color = vec4(0.72, 0.69, 0.62, coverage * 0.55);
+        float ink = texture(revealTrail, gl_FragCoord.xy / resolution).a;
+        // The shared reveal mask changes both the terrain fill and its outline.
+        // Contour edges inside the ink become a lighter warm grey.
+        vec3 inkPaper = vec3(0.96, 0.96, 0.94);
+        vec3 inkOutline = vec3(0.91, 0.915, 0.88);
+        vec3 inkFill = mix(inkPaper, inkOutline, mod(floor(bands), 2.0));
+        vec3 inkColor = mix(inkFill, inkOutline, coverage);
+        vec2 viewPoint = vec2(gl_FragCoord.x / resolution.x,
+          1.0 - gl_FragCoord.y / resolution.y) * viewportSize;
+        vec2 orbitPoint = (viewToOrbit * vec3(viewPoint, 1.0)).xy / vec2(266.0, 138.0);
+        float orbitClear = smoothstep(0.83, 1.0, length(orbitPoint));
+        float birdClear = smoothstep(0.52, 1.0,
+          length((viewPoint - viewportSize * 0.5) / max(birdRadius, vec2(1.0))));
+        float lineAlpha = coverage * 0.55 * orbitClear * birdClear;
+        float alpha = lineAlpha * (1.0 - ink) + ink;
+        vec3 premultiplied = vec3(0.72, 0.69, 0.62) * lineAlpha * (1.0 - ink)
+          + inkColor * ink;
+        color = vec4(premultiplied / max(alpha, 0.0001), alpha);
       }
     `);
     if (!vertex || !fragment) {
@@ -318,6 +340,22 @@
     const pixelScale = gl.getUniformLocation(program, 'pixelScale');
     const seconds = gl.getUniformLocation(program, 'seconds');
     const cursorUniform = gl.getUniformLocation(program, 'cursor');
+    const viewportUniform = gl.getUniformLocation(program, 'viewportSize');
+    const birdRadiusUniform = gl.getUniformLocation(program, 'birdRadius');
+    const orbitUniform = gl.getUniformLocation(program, 'viewToOrbit');
+    const revealTexture = gl.createTexture();
+    if (!revealTexture) {
+      gl.deleteProgram(program);
+      return null;
+    }
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, revealTexture);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
+    gl.uniform1i(gl.getUniformLocation(program, 'revealTrail'), 0);
 
     let scheduled = 0;
     let elapsed = 0;
@@ -363,11 +401,21 @@
     function paint() {
       gl.uniform1f(seconds, elapsed);
       gl.uniform3f(cursorUniform, cursor.x.value, cursor.y.value, cursor.strength);
+      gl.uniform2f(birdRadiusUniform, clearance.rx.baseVal.value, clearance.ry.baseVal.value);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
       if (!visible) {
         intro.classList.add('hero-intro--contour-field');
         visible = true;
       }
+    }
+
+    function updateRevealMask(event) {
+      if (lost) return;
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, revealTexture);
+      gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, event.detail);
+      paint();
     }
 
     function tick(now) {
@@ -407,6 +455,7 @@
     }
 
     hero.addEventListener('pointermove', moveCursor, { passive: true });
+    hero.addEventListener('hero-reveal-mask', updateRevealMask);
     hero.addEventListener('pointerleave', releaseCursor);
     hero.addEventListener('pointercancel', releaseCursor);
     window.addEventListener('blur', releaseCursor);
@@ -414,6 +463,7 @@
       lost = true;
       setPlaying(false);
       hero.removeEventListener('pointermove', moveCursor);
+      hero.removeEventListener('hero-reveal-mask', updateRevealMask);
       hero.removeEventListener('pointerleave', releaseCursor);
       hero.removeEventListener('pointercancel', releaseCursor);
       window.removeEventListener('blur', releaseCursor);
@@ -431,6 +481,11 @@
         gl.viewport(0, 0, w, h);
         gl.uniform2f(resolution, w, h);
         gl.uniform1f(pixelScale, ratio);
+        gl.uniform2f(viewportUniform, width, height);
+        const matrix = system.transform.baseVal.consolidate().matrix.inverse();
+        gl.uniformMatrix3fv(orbitUniform, false, new Float32Array([
+          matrix.a, matrix.b, 0, matrix.c, matrix.d, 0, matrix.e, matrix.f, 1
+        ]));
         paint();
       },
       setPlaying
