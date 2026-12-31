@@ -29,6 +29,13 @@ window.HeroInkFluid = class HeroInkFluid {
           gl_FragColor = vec4(vec3(cursorEffect), cursorEffect);
         }
       `);
+      // Leave 2.5 seconds between the downward sweep and its upward return.
+      const timeline = this.reference.idle.timeline;
+      const sweeps = timeline.getChildren(false, true, false);
+      const returnStart = sweeps.find(tween => tween.startTime() > 0).startTime();
+      const downwardEnd = Math.max(...sweeps.filter(tween => tween.startTime() < returnStart)
+        .map(tween => tween.endTime()));
+      timeline.shiftChildren(downwardEnd + 2.5 - returnStart, false, returnStart);
       this.canvas = this.reference.host.renderer.instance.domElement;
       this.width = width;
       this.height = height;
