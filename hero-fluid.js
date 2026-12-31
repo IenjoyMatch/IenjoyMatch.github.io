@@ -7,6 +7,7 @@ window.HeroInkFluid = class HeroInkFluid {
     this.active = false;
     this.enabled = false;
     this.automaticAllowed = true;
+    this.automaticActive = false;
   }
 
   configure(world, viewportWidth) {
@@ -82,6 +83,7 @@ window.HeroInkFluid = class HeroInkFluid {
     const { idle } = this.reference;
     idle.timeline.pause();
     idle.isMoving = idle.isMovingPrevious = true;
+    this.automaticActive = false;
     clearTimeout(idle.initial);
     clearTimeout(idle.moveTimeout);
     clearInterval(idle.idleInterval);
@@ -116,10 +118,30 @@ window.HeroInkFluid = class HeroInkFluid {
       idle.isMoving = true;
       idle.timeline.pause();
     }
+    // A paused fromTo timeline can still hold its last tween's initial values.
+    // Initialize the original starting frame before its idle update samples it.
+    // This also runs when a real gesture hands control back to the idle path.
+    if (!idle.isMoving && idle.isMovingPrevious) {
+      idle.timeline.seek(0, true);
+      idle.timeline.render(0, true, true);
+    }
     idle.update();
     // Coordinate adapter: the original automatic path reaches this viewport's
     // edges, rather than the reference site's narrower 75% horizontal range.
-    if (!idle.isMoving) idle.idleCursor.x /= .75;
+    if (!idle.isMoving) {
+      idle.idleCursor.x /= .75;
+      if (!this.automaticActive) {
+        // Relocating to an automatic start/resume point is not a brush move.
+        // Prime both original input histories, including when a simulation
+        // frame is skipped by the reference engine's 60 Hz clock.
+        for (const pointer of [cursor.mouse, cursor.simulation.externalForce.mouse]) {
+          pointer.coords.copy(idle.idleCursor);
+          pointer.coords_old.copy(idle.idleCursor);
+          pointer.diff.set(0, 0);
+        }
+      }
+    }
+    this.automaticActive = !idle.isMoving;
     if (this.artPoint && idle.isMoving) {
       const x = (this.artPoint.x - this.world.left) / this.world.width * 2 - 1;
       const y = -(this.artPoint.y - this.world.top) / this.world.height * 2 + 1;
